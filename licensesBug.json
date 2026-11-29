@@ -40,5 +40,12 @@
     "machine_id": "TNDRAGON-81B7E237E5E18A2B",
     "active": true,
     "created_at": "2026-11-28T21:16:08.902044+07:00"
+  },
+  {
+    "id": 7,
+    "name": "D",
+    "machine_id": "TNDRAGON-2B3E349A7F42ACE1",
+    "active": true,
+    "created_at": "2026-11-29T08:42:14.592105+07:00"
   }
 ]
