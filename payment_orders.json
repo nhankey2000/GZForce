@@ -154,9 +154,10 @@
     "amount": 50000,
     "transfer_content": "TN-2E7E78B2-6AB-30",
     "invoice_code": "2E7E78B2",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-11-29T18:08:18.825170+07:00",
     "expires_at": "2026-11-29T18:13:18.825004+07:00",
-    "transaction_id": null
+    "transaction_id": "103513442",
+    "paid_at": "2026-11-29T18:08:39.284301+07:00"
   }
 ]
