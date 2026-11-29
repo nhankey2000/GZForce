@@ -132,20 +132,6 @@
     "paid_at": "2026-11-26T21:34:09.816433+07:00"
   },
   {
-    "order_id": "TN-20261129180557-F214F6",
-    "machine_id": "TNDRAGON-0CD834178BEC36AB",
-    "days": 30,
-    "name": "Hiếu",
-    "gateway": "sepay",
-    "amount": 2000,
-    "transfer_content": "TN-B6D3762D-6AB-30",
-    "invoice_code": "B6D3762D",
-    "status": "pending",
-    "created_at": "2026-11-29T18:05:57.089026+07:00",
-    "expires_at": "2026-11-29T18:10:57.088981+07:00",
-    "transaction_id": null
-  },
-  {
     "order_id": "TN-20261129180818-A9BEBF",
     "machine_id": "TNDRAGON-0CD834178BEC36AB",
     "days": 30,
