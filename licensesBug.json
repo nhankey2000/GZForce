@@ -8,13 +8,6 @@
   },
   {
     "id": 2,
-    "name": "Quốc Toàn",
-    "machine_id": "TNDRAGON-DEEAD524D9A16612",
-    "active": true,
-    "created_at": "2026-11-25T07:13:04.619475+07:00"
-  },
-  {
-    "id": 3,
     "name": "Nhân",
     "machine_id": "TNDRAGON-81B7E237E5E18A2B",
     "active": true,
