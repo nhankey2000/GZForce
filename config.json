@@ -2,7 +2,7 @@
   "room_name": "AUTO - ZALO 0796851830",
   "payment_usage_totals": {
     "2026-11": 22,
-    "2026-12": 2
+    "2026-12": 1
   },
   "payment_gateway": "sepay",
   "payment_limits": {
@@ -10,7 +10,7 @@
   },
   "payment_usage_adjustment": {
     "2026-11": 11,
-    "2026-12": 1
+    "2026-12": 0
   },
   "payment_usage_alerted": {},
   "zalo_share_room": true
