@@ -1,7 +1,8 @@
 {
   "room_name": "AUTO - ZALO 0796851830",
   "payment_usage_totals": {
-    "2026-11": 22
+    "2026-11": 22,
+    "2026-12": 0
   },
   "payment_gateway": "sepay",
   "payment_limits": {
