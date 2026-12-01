@@ -150,7 +150,7 @@
   {
     "id": 13,
     "name": "Đức Mạnh",
-    "machine_id": "TNDRAGON-66FB769ED86F41FD",
+    "machine_id": "TNDRAGON-0B2B62D2473C433F",
     "created_at": "2026-08-18T00:00:00",
     "expires_at": "2026-12-26T23:59:59",
     "permissions": {
@@ -450,16 +450,6 @@
       ]
     },
     "expires_at": "2026-12-29T23:59:59"
-  },
-  {
-    "id": 29,
-    "name": "Thử nghiệm",
-    "machine_id": "TNDRAGON-0B2B62D2473C433F",
-    "expires_at": "2026-12-31T23:59:59",
-    "created_at": "2026-12-01T15:04:25.963563+07:00",
-    "permissions": {
-      "allow_change_card": false,
-      "allowed_combos": []
-    }
   }
+  
 ]
