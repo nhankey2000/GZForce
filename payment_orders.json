@@ -155,9 +155,10 @@
     "amount": 50000,
     "transfer_content": "TN-4A250C22-E2C-30",
     "invoice_code": "4A250C22",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-01T14:40:45.570451+07:00",
     "expires_at": "2026-12-01T14:45:45.570173+07:00",
-    "transaction_id": null
+    "transaction_id": "104006015",
+    "paid_at": "2026-12-01T14:44:29.080902+07:00"
   }
 ]
