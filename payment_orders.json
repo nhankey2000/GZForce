@@ -170,9 +170,10 @@
     "amount": 50000,
     "transfer_content": "TN-75EE3BC7-172-30",
     "invoice_code": "75EE3BC7",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-02T20:07:36.292097+07:00",
     "expires_at": "2026-12-02T20:12:36.292032+07:00",
-    "transaction_id": null
+    "transaction_id": "104364468",
+    "paid_at": "2026-12-02T20:07:58.742080+07:00"
   }
 ]
