@@ -360,11 +360,21 @@ def notify_zalo_room_started(info):
         return False
     option = str(info.get('option') or info.get('map') or '').strip()
     map_name = option or mode or 'Không rõ'
+    level = str(info.get('level') or '').strip() or 'Không rõ'
+    change_enabled = bool(info.get('change_level_enabled'))
+    if change_enabled:
+        minutes = str(info.get('change_level_minutes') or '').strip() or '?'
+        target = str(info.get('change_level_target') or '').strip() or '?'
+        change_text = f"On - {minutes} phút -> {target}"
+    else:
+        change_text = 'Off'
     message = (
         '🔔 THÔNG BÁO\n\n'
         f"Mode: {mode or 'Không rõ'}\n"
         f"ID: {info.get('machine_id', '')}\n"
         f"Map: {map_name}\n"
+        f"Lever: {level}\n"
+        f"Đổi Lever: {change_text}\n"
         f"Thời gian: {now_vn().strftime('%d/%m/%Y %H:%M:%S')}"
     )
     try:
@@ -2696,6 +2706,10 @@ def update_room_info():
         'name': str(data.get('name') or current.get('name') or find_license_name(machine_id) or '').strip(),
         'mode': str(data.get('mode', current.get('mode', ''))).strip()[:40],
         'option': str(data.get('option', data.get('map', current.get('option', '')))).strip()[:60],
+        'level': str(data.get('level', current.get('level', ''))).strip()[:10],
+        'change_level_enabled': bool(data.get('change_level_enabled', current.get('change_level_enabled', False))),
+        'change_level_minutes': str(data.get('change_level_minutes', current.get('change_level_minutes', ''))).strip()[:10],
+        'change_level_target': str(data.get('change_level_target', current.get('change_level_target', ''))).strip()[:10],
         'tudo': str(data.get('tudo', current.get('tudo', ''))).strip()[:10],
         'kenh': str(data.get('kenh', current.get('kenh', ''))).strip()[:10],
         'phong': str(data.get('phong', current.get('phong', ''))).strip()[:10],
