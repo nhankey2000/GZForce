@@ -96,7 +96,6 @@ def require_admin_for_dashboard():
         path.startswith('/bug-licenses/') or
         path.startswith('/callboss-accounts/') or
         (path == '/room-info' and request.method == 'GET') or
-        (path.startswith('/room-info/') and request.method == 'DELETE') or
         (path == '/files/upload') or
         (path.startswith('/files/') and path != '/files/' and request.method == 'DELETE') or
         (path == '/version' and request.method == 'POST')
