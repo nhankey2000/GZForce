@@ -200,9 +200,10 @@
     "amount": 50000,
     "transfer_content": "TN-3739DF4A-A84-30",
     "invoice_code": "3739DF4A",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-18T20:23:09.470875+07:00",
     "expires_at": "2026-12-18T20:28:09.470817+07:00",
-    "transaction_id": null
+    "transaction_id": "108596933",
+    "paid_at": "2026-12-18T20:23:58.360873+07:00"
   }
 ]
