@@ -185,9 +185,10 @@
     "amount": 50000,
     "transfer_content": "TN-4A29B084-648-30",
     "invoice_code": "4A29B084",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-18T10:44:15.774741+07:00",
     "expires_at": "2026-12-18T10:49:15.774612+07:00",
-    "transaction_id": null
+    "transaction_id": "108452476",
+    "paid_at": "2026-12-18T10:45:13.062678+07:00"
   }
 ]
