@@ -450,5 +450,21 @@
       ]
     },
     "expires_at": "2026-12-29T23:59:59"
+  },
+  {
+    "id": 29,
+    "name": "Linh Nguyễn",
+    "machine_id": "TNDRAGON-147B6C38C6F5C295",
+    "created_at": "2026-12-19T08:11:09.109352+07:00",
+    "permissions": {
+      "allow_change_card": false,
+      "allowed_combos": [
+        {
+          "mode": "Tất cả",
+          "option": "Tất cả"
+        }
+      ]
+    },
+    "expires_at": "2027-03-19T23:59:59"
   }
 ]
