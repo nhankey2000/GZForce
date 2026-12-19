@@ -220,19 +220,5 @@
     "expires_at": "2026-12-19T08:14:21.703015+07:00",
     "transaction_id": "108670428",
     "paid_at": "2026-12-19T08:11:11.004717+07:00"
-  },
-  {
-    "order_id": "TN-20261219214005-9C827D",
-    "machine_id": "TNDRAGON-6B3EF309E2515FA1",
-    "days": 30,
-    "name": "Thắng Đào Hoa",
-    "gateway": "sepay",
-    "amount": 50000,
-    "transfer_content": "TN-C8BC2ECE-FA1-30",
-    "invoice_code": "C8BC2ECE",
-    "status": "pending",
-    "created_at": "2026-12-19T21:40:05.748563+07:00",
-    "expires_at": "2026-12-19T21:45:05.748530+07:00",
-    "transaction_id": null
   }
 ]
