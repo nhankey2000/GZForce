@@ -230,9 +230,10 @@
     "amount": 50000,
     "transfer_content": "TN-F3AFB809-FA1-30",
     "invoice_code": "F3AFB809",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-19T22:02:24.544952+07:00",
     "expires_at": "2026-12-19T22:07:24.544885+07:00",
-    "transaction_id": null
+    "transaction_id": "108870720",
+    "paid_at": "2026-12-19T22:02:45.703931+07:00"
   }
 ]
