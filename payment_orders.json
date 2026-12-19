@@ -215,9 +215,10 @@
     "amount": 150000,
     "transfer_content": "TN-8A7D559C-295-90",
     "invoice_code": "8A7D559C",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-19T08:09:21.703056+07:00",
     "expires_at": "2026-12-19T08:14:21.703015+07:00",
-    "transaction_id": null
+    "transaction_id": "108670428",
+    "paid_at": "2026-12-19T08:11:11.004717+07:00"
   }
 ]
