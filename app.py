@@ -113,6 +113,7 @@ ADMIN_LOGIN_HTML = r'''<!doctype html>
 <meta name="color-scheme" content="dark">
 <title>Đăng nhập · TNDragon Tool</title>
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
+{{ pwa_head|safe }}
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--orange:#ff8a1f;--orange2:#e8740a;--cyan:#38d5f5;--red:#f87171;--text:#f1f5fb;--sub:#9aa7bd;
@@ -948,6 +949,138 @@ def login_background():
 def favicon():
     return send_from_directory(".", "Mario.ico")
 
+
+# ===== PWA (cài app lên điện thoại) =====
+_PWA_ICON_CACHE = {}
+
+def _build_pwa_icon(size, maskable=False):
+    import zlib, struct
+    from io import BytesIO
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        scale = 4
+        S = size * scale
+        img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        grad = Image.new('RGBA', (S, S))
+        px = grad.load()
+        for y in range(S):
+            for x in range(S):
+                t = (x + y) / (2.0 * S)
+                px[x, y] = (255, int(138 - 74 * t), int(31 + 78 * t), 255)
+        mask = Image.new('L', (S, S), 0)
+        d = ImageDraw.Draw(mask)
+        if maskable:
+            d.rectangle((0, 0, S, S), fill=255)
+        else:
+            d.rounded_rectangle((0, 0, S - 1, S - 1), radius=int(S * 0.22), fill=255)
+        img.paste(grad, (0, 0), mask)
+        draw = ImageDraw.Draw(img)
+        font = None
+        for name in ('Roboto-Regular.ttf', 'arialbd.ttf', 'DejaVuSans-Bold.ttf'):
+            try:
+                font = ImageFont.truetype(name, int(S * (0.30 if maskable else 0.38)))
+                break
+            except Exception:
+                continue
+        if font is None:
+            font = ImageFont.load_default()
+        draw.text((S / 2, S / 2), 'TN', fill=(255, 255, 255, 255), font=font, anchor='mm')
+        img = img.resize((size, size), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, 'PNG')
+        return buf.getvalue()
+    except Exception:
+        # Không có Pillow: vẽ nền gradient bằng zlib thuần
+        raw = bytearray()
+        for y in range(size):
+            raw.append(0)
+            for x in range(size):
+                t = (x + y) / (2.0 * size)
+                raw += bytes((255, int(138 - 74 * t), int(31 + 78 * t)))
+        def chunk(tag, data):
+            c = struct.pack('>I', len(data)) + tag + data
+            return c + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+        return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
+
+@app.context_processor
+def inject_pwa_head():
+    return {'pwa_head': PWA_HEAD}
+
+@app.route('/pwa-icon-<int:size>.png')
+def pwa_icon(size):
+    if size not in (180, 192, 512):
+        return ('', 404)
+    maskable = request.args.get('m') == '1'
+    key = (size, maskable)
+    if key not in _PWA_ICON_CACHE:
+        _PWA_ICON_CACHE[key] = _build_pwa_icon(size, maskable)
+    resp = app.response_class(_PWA_ICON_CACHE[key], mimetype='image/png')
+    resp.headers['Cache-Control'] = 'public, max-age=86400'
+    return resp
+
+@app.route('/manifest.webmanifest')
+def pwa_manifest():
+    data = {
+        'name': 'TNDragon Admin',
+        'short_name': 'TNDragon',
+        'description': 'Quản trị license TNDragon',
+        'start_url': '/',
+        'scope': '/',
+        'display': 'standalone',
+        'orientation': 'portrait',
+        'background_color': '#0a0d14',
+        'theme_color': '#0a0d14',
+        'lang': 'vi',
+        'icons': [
+            {'src': '/pwa-icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': '/pwa-icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': '/pwa-icon-512.png?m=1', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+        ],
+    }
+    resp = app.response_class(json.dumps(data, ensure_ascii=False), mimetype='application/manifest+json')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+PWA_SW_JS = """
+const CACHE = 'tndragon-shell-v1';
+self.addEventListener('install', function(e){ self.skipWaiting(); });
+self.addEventListener('activate', function(e){
+  e.waitUntil(caches.keys().then(function(keys){
+    return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function(e){
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(function(){
+      return new Response('<meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body style="background:#0a0d14;color:#f1f5fb;font-family:sans-serif;text-align:center;padding:60px 20px"><h2>Mất kết nối</h2><p>Không tải được TNDragon Admin. Kiểm tra mạng rồi mở lại.</p>', {headers: {'Content-Type': 'text/html; charset=utf-8'}});
+    }));
+  }
+});
+"""
+
+@app.route('/sw.js')
+def pwa_service_worker():
+    resp = app.response_class(PWA_SW_JS, mimetype='application/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.headers['Service-Worker-Allowed'] = '/'
+    return resp
+
+PWA_HEAD = (
+    '<link rel="manifest" href="/manifest.webmanifest">'
+    '<meta name="theme-color" content="#0a0d14">'
+    '<meta name="mobile-web-app-capable" content="yes">'
+    '<meta name="apple-mobile-web-app-capable" content="yes">'
+    '<meta name="apple-mobile-web-app-title" content="TNDragon">'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
+    '<link rel="apple-touch-icon" href="/pwa-icon-180.png">'
+    '<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>'
+)
+
 HTML = """
 <!DOCTYPE html>
 <html lang="vi">
@@ -956,6 +1089,7 @@ HTML = """
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TNDragon Tool</title>
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
+{{ pwa_head|safe }}
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script>try{var _t=localStorage.getItem("tn-theme");if(_t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
 <style>
@@ -1058,6 +1192,19 @@ HTML = """
     padding:9px 14px;border-radius:10px;font-size:12px;}
   .logout-tab:hover{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;}
   .theme-toggle{border-radius:50%;width:40px;height:40px;}
+
+  /* ===== Settings layout ===== */
+  .settings-grid{align-items:stretch;}
+  .setting-item{display:flex;flex-direction:column;}
+  .setting-item .api-preview{margin-top:14px;}
+  .setting-wide{grid-column:1/-1;}
+  .ver-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;}
+  .ver-col{display:flex;flex-direction:column;gap:14px;}
+  .ver-notes{display:flex;flex-direction:column;}
+  .status-box{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;}
+  .status-cell{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-2);
+    border:1px solid var(--line);font-family:'Roboto Mono',monospace;font-size:13px;word-break:break-word;}
+  .status-k{font-family:'Be Vietnam Pro',sans-serif;font-size:10.5px;color:var(--sub);text-transform:uppercase;letter-spacing:1px;}
 
   /* ===== Layout ===== */
   .main{width:100%;max-width:1800px;margin:0 auto;padding:32px clamp(16px,2vw,36px) 56px;}
@@ -1227,21 +1374,6 @@ HTML = """
     text-shadow:0 0 28px rgba(52,211,153,.35);}
   .setting-item{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:20px;}
   .setting-desc{font-size:13px;color:var(--sub);margin-bottom:16px;line-height:1.6;}
-  .settings-grid{align-items:start;}
-  .setting-col{display:flex;flex-direction:column;gap:20px;min-width:0;}
-  .setting-item{display:flex;flex-direction:column;}
-  .setting-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:8px;}
-  .setting-desc{margin-bottom:14px;}
-  .form-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-  .setting-save{margin-top:14px;width:100%;}
-  .setting-check{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text);padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);cursor:pointer;}
-  .setting-check input{width:18px;height:18px;}
-  .setting-meta{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.8;}
-  .setting-meta code,.setting-desc code{color:var(--orange);font-family:'Roboto Mono',monospace;font-size:12px;}
-  .setting-meta code.g{color:var(--green);}
-  .setting-status .status-line{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px;color:var(--sub);}
-  .setting-status .status-line b{font-family:'Roboto Mono',monospace;color:var(--cyan);font-weight:600;}
-  .setting-status .setting-title{margin-bottom:8px;}
   .api-preview{background:var(--api-bg);border:1px solid var(--line);border-radius:var(--radius-sm);
     padding:12px 16px;font-family:'Roboto Mono',monospace;font-size:12px;color:var(--cyan);
     margin-top:12px;line-height:1.8;}
@@ -1253,11 +1385,26 @@ HTML = """
   @media(prefers-reduced-motion:reduce){
     *{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
   }
+  @media(max-width:1100px){
+    .ver-grid{grid-template-columns:1fr;}
+    .status-box{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
   @media(max-width:768px){
+    .logo .logo-text small{display:none;}
+    .logo .logo-mark{width:32px;height:32px;font-size:13px;border-radius:10px;}
+    .logo .logo-text{font-size:15px;}
+    .theme-toggle{width:34px;height:34px;font-size:15px;}
+    .logout-tab{padding:7px 9px!important;}
+    .stat-card .stat-ico{width:28px;height:28px;font-size:14px;right:10px;top:10px;border-radius:9px;}
+    .stat-card .stat-hint{display:none;}
+    .section-header{flex-wrap:wrap;}
+    .list-tools{width:100%;}
+    .search-box{flex:1 1 100%;order:3;}
+    .search-box input{width:100%;}
     html,body{overflow-x:hidden;}
     .header{height:auto;min-height:92px;padding:10px 12px 8px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:0;overflow:visible;white-space:normal;}
     .header>div:first-child{display:block!important;flex:1 1 100%;width:100%;min-width:0;}
-    .logo{font-size:16px;padding-right:118px;line-height:24px;}
+    .logo{font-size:16px;padding-right:128px;line-height:24px;}
     .logo span{font-size:10px;}
     .nav-tabs{display:flex;max-width:100%;margin:8px 0 0;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px;scrollbar-width:thin;}
     .nav-tab{flex:0 0 auto;padding:8px 12px;font-size:12px;letter-spacing:.5px;}
@@ -1283,7 +1430,6 @@ HTML = """
     .actions{gap:6px;flex-wrap:nowrap;}
     .settings-grid{grid-template-columns:1fr;}
     .payment-config-grid{grid-template-columns:1fr;}
-    .form-row2{grid-template-columns:1fr;}
     .modal{width:calc(100vw - 28px);padding:22px;}
     .toast{left:12px;right:12px;bottom:12px;max-width:none;}
   }
@@ -1504,11 +1650,38 @@ HTML = """
     <div class="card-box">
       <div class="section-title" style="margin-bottom:20px">⚙ Cấu Hình Hệ Thống</div>
       <div class="settings-grid">
-        <div class="setting-col">
-          <div class="setting-item">
-            <div class="setting-title">📦 Phiên Bản</div>
-            <div class="setting-desc">Phiên bản mới nhất mà client sẽ đối chiếu khi mở app. Hiệu lực ngay, không cần restart.</div>
-            <div class="form-row2">
+        <div class="setting-item">
+          <div class="section-title" style="margin-bottom:8px">📣 Chia Sẻ Zalo</div>
+          <div class="setting-desc">Cho phép gửi thông báo ID mode Xả Thẻ đến nhóm Zalo.</div>
+          <label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:700;color:var(--text)">
+            <input type="checkbox" id="inp-zalo-share-room" style="width:18px;height:18px;accent-color:var(--orange)" />
+            Bật Share ID Xả Thẻ
+          </label>
+          <button class="btn btn-orange" style="margin-top:12px;width:100%" onclick="saveZaloShareRoom()">💾 LƯU CẤU HÌNH ZALO</button>
+        </div>
+        <div class="setting-item">
+          <div class="section-title" style="margin-bottom:8px">🏠 Tên Phòng</div>
+          <div class="setting-desc">Tên phòng chung trả về khi client gọi <code style="color:var(--orange)">/check-key</code>.</div>
+          <div class="form-group">
+            <label class="form-label">Tên Phòng</label>
+            <input class="form-input" id="inp-room-name" placeholder="Phòng 101 / Studio A / ..."/>
+          </div>
+          <button class="btn btn-orange" style="margin-top:12px;width:100%" onclick="saveRoomName()">💾 LƯU TÊN PHÒNG</button>
+          <div class="api-preview">
+            <div style="color:var(--sub);font-size:11px;margin-bottom:4px">▸ Response /check-key (UTC+7)</div>
+            {<br>
+            &nbsp;&nbsp;"name": "Nguyen Van A",<br>
+            &nbsp;&nbsp;"room_name": "<span id="preview-room" style="color:var(--green)">...</span>",<br>
+            &nbsp;&nbsp;"expire_in_days": 25.6,<br>
+            &nbsp;&nbsp;"expires_at": "2026-07-05T23:59:59"<br>
+            }
+          </div>
+        </div>
+        <div class="setting-item setting-wide">
+          <div class="section-title" style="margin-bottom:8px">📦 Phiên Bản &amp; Cập Nhật</div>
+          <div class="setting-desc">Phiên bản mới nhất mà client sẽ đối chiếu khi mở app. Hiệu lực ngay, không cần restart.</div>
+          <div class="ver-grid">
+            <div class="ver-col">
               <div class="form-group">
                 <label class="form-label">Phiên bản hiện tại</label>
                 <input class="form-input" id="inp-version" placeholder="1.1" />
@@ -1518,48 +1691,17 @@ HTML = """
                 <input class="form-input" id="inp-updater-version" placeholder="1.1" />
               </div>
             </div>
-            <div class="form-group" style="margin-top:14px">
+            <div class="form-group ver-notes">
               <label class="form-label">Nội dung bản cập nhật</label>
-              <textarea class="form-input" id="inp-release-notes" rows="5" placeholder="Ví dụ: Thêm Gargoyle, sửa lỗi di chuyển..." style="resize:vertical"></textarea>
-            </div>
-            <button class="btn btn-orange setting-save" onclick="saveVersion()">💾 LƯU PHIÊN BẢN</button>
-            <div class="setting-meta">
-              Lưu trong <code>config.json</code> · <code>phienban.json</code> · múi giờ <code class="g">UTC+7</code>
+              <textarea class="form-input" id="inp-release-notes" rows="5" placeholder="Ví dụ: Thêm Gargoyle, sửa lỗi di chuyển..." style="resize:vertical;flex:1"></textarea>
             </div>
           </div>
-        </div>
-        <div class="setting-col">
-          <div class="setting-item">
-            <div class="setting-title">🏠 Tên Phòng</div>
-            <div class="setting-desc">Tên phòng chung trả về khi client gọi <code>/check-key</code>.</div>
-            <div class="form-group">
-              <label class="form-label">Tên Phòng</label>
-              <input class="form-input" id="inp-room-name" placeholder="Phòng 101 / Studio A / ..."/>
-            </div>
-            <button class="btn btn-orange setting-save" onclick="saveRoomName()">💾 LƯU TÊN PHÒNG</button>
-            <div class="api-preview">
-              <div style="color:var(--sub);font-size:11px;margin-bottom:4px">▸ Response /check-key (UTC+7)</div>
-              {<br>
-              &nbsp;&nbsp;"name": "Nguyen Van A",<br>
-              &nbsp;&nbsp;"room_name": "<span id="preview-room" style="color:var(--green)">...</span>",<br>
-              &nbsp;&nbsp;"expire_in_days": 25.6,<br>
-              &nbsp;&nbsp;"expires_at": "2026-07-05T23:59:59"<br>
-              }
-            </div>
-          </div>
-          <div class="setting-item">
-            <div class="setting-title">📣 Chia Sẻ Zalo</div>
-            <div class="setting-desc">Cho phép gửi thông báo ID mode Xả Thẻ đến nhóm Zalo.</div>
-            <label class="setting-check">
-              <input type="checkbox" id="inp-zalo-share-room" />
-              Bật Share ID Xả Thẻ
-            </label>
-            <button class="btn btn-orange setting-save" onclick="saveZaloShareRoom()">💾 LƯU CẤU HÌNH ZALO</button>
-          </div>
-          <div class="setting-item setting-status">
-            <div class="setting-title">ℹ Trạng Thái Hiện Tại</div>
-            <div class="status-line"><span>Tên phòng</span><b id="current-room-display">...</b></div>
-            <div class="status-line"><span>Phiên bản</span><b id="current-version-display">...</b></div>
+          <button class="btn btn-orange" style="margin-top:14px;width:100%" onclick="saveVersion()">💾 LƯU PHIÊN BẢN</button>
+          <div class="status-box">
+            <div class="status-cell"><span class="status-k">Tên phòng</span><span id="current-room-display" style="color:var(--cyan)">...</span></div>
+            <div class="status-cell"><span class="status-k">Phiên bản</span><span id="current-version-display" style="color:var(--cyan)">...</span></div>
+            <div class="status-cell"><span class="status-k">Múi giờ</span><span style="color:var(--green)">UTC+7</span></div>
+            <div class="status-cell"><span class="status-k">Lưu tại</span><span style="color:var(--orange)">config.json · phienban.json</span></div>
           </div>
         </div>
       </div>
