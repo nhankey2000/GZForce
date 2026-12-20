@@ -2265,7 +2265,7 @@ def create_payment_order():
     display_name = str((license_item or {}).get('name') or requested_name).strip()
     amount = SEPAY_PACKAGES[days]
     order_id = 'TN-' + now_vn().strftime('%Y%m%d%H%M%S') + '-' + secrets.token_hex(3).upper()
-    expires_at = (now_vn() + timedelta(minutes=5)).isoformat()
+    expires_at = (now_vn() + timedelta(minutes=10)).isoformat()
     machine_token = re.sub(r'[^A-Za-z0-9]', '', machine_id).upper()
     machine_suffix = machine_token[-3:]
     invoice_code = secrets.token_hex(4).upper()
@@ -2284,7 +2284,14 @@ def create_payment_order():
     orders.append(order)
     save_payment_orders(orders)
     qr_url = build_payment_qr(amount, content)
-    result = {**order, 'qr_url': qr_url}
+    result = {
+        **order,
+        'qr_url': qr_url,
+        # Thông tin nhận tiền (vốn đã nằm trong QR) để client hiển thị cho người dùng chuyển khoản thủ công.
+        'bank_code': SEPAY_BANK_CODE,
+        'account_no': SEPAY_ACCOUNT_NO,
+        'account_name': SEPAY_ACCOUNT_NAME,
+    }
     # Trả sẵn ảnh QR để client khỏi phải gọi thêm một request tới SePay.
     try:
         qr_resp = requests.get(qr_url, timeout=6)
