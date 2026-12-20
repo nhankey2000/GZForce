@@ -107,22 +107,146 @@ def require_admin_for_dashboard():
     return jsonify({'error': 'admin_login_required'}), 401
 
 ADMIN_LOGIN_HTML = r'''<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Đăng nhập TNDragon Tool</title>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
+<title>Đăng nhập · TNDragon Tool</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(rgba(10,15,28,.68),rgba(10,15,28,.78)),url('/backgroup.jpg') center/cover fixed;color:#eef2ff;font-family:Arial,sans-serif}
-.box{width:min(360px,calc(100% - 40px));padding:28px;background:#182238;border:1px solid #2b4268;border-radius:12px;box-shadow:0 18px 50px #0008}
-h1{margin:0 0 22px;color:#60a5fa;font-size:22px;text-align:center}
-label{display:block;color:#dbeafe;font-size:13px;margin:12px 0 6px}input{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #496487;border-radius:7px;background:#fff;color:#111827;font-size:14px}
-button{width:100%;margin-top:20px;padding:11px;border:0;border-radius:7px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}button:hover{background:#1d4ed8}
-.error{margin-top:14px;color:#fca5a5;font-size:13px}
-</style></head><body><form class="box" method="post">
-<h1>Đăng Nhập</h1>
-<label>Tài khoản</label><input name="username" autocomplete="username" required>
-<label>Mật khẩu</label><input type="password" name="password" autocomplete="current-password" required>
-<button type="submit">Đăng Nhập</button>
-{% if error %}<div class="error">{{ error }}</div>{% endif %}
-</form></body></html>'''
+:root{--orange:#ff8a1f;--orange2:#e8740a;--cyan:#38d5f5;--red:#f87171;--text:#f1f5fb;--sub:#9aa7bd;
+  --line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.18);--ring:0 0 0 3px rgba(255,138,31,.25)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{min-height:100vh;display:grid;place-items:center;padding:24px;position:relative;overflow:hidden;
+  background:linear-gradient(rgba(6,8,14,.82),rgba(6,8,14,.92)),url('/backgroup.jpg') center/cover no-repeat fixed,#0a0d14;
+  color:var(--text);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+body::before,body::after{content:'';position:fixed;width:520px;height:520px;border-radius:50%;filter:blur(110px);opacity:.22;pointer-events:none;z-index:0}
+body::before{top:-180px;left:-160px;background:var(--orange)}
+body::after{bottom:-200px;right:-160px;background:var(--cyan)}
+.shell{position:relative;z-index:1;width:min(420px,100%);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.brand{display:flex;flex-direction:column;align-items:center;margin-bottom:22px;text-align:center}
+.mark{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:14px;
+  background:linear-gradient(135deg,var(--orange),#ff5e62);box-shadow:0 12px 30px -8px rgba(255,138,31,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+.mark svg{width:28px;height:28px;color:#1a0e00}
+.brand h1{font-family:'Roboto Mono',monospace;font-size:22px;font-weight:700;letter-spacing:1.5px}
+.brand p{margin-top:6px;color:var(--sub);font-size:13px}
+.box{position:relative;padding:30px 28px 26px;border-radius:20px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(23,29,43,.86),rgba(15,19,29,.90));
+  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:0 30px 70px -24px rgba(0,0,0,.85),0 2px 8px rgba(0,0,0,.3)}
+.box::before{content:'';position:absolute;top:0;left:24px;right:24px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--orange),#ff5e62 50%,var(--cyan))}
+.box h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.box .hint{font-size:13px;color:var(--sub);margin-bottom:22px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--sub);margin-bottom:7px}
+.control{position:relative}
+.control .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--sub);pointer-events:none;transition:color .15s}
+.control input{width:100%;height:46px;padding:0 44px 0 42px;border-radius:11px;border:1px solid var(--line-strong);
+  background:rgba(8,11,18,.65);color:var(--text);font-family:inherit;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.control input::placeholder{color:rgba(154,167,189,.5)}
+.control input:hover{border-color:rgba(255,255,255,.28)}
+.control input:focus{border-color:var(--orange);box-shadow:var(--ring);background:rgba(8,11,18,.85)}
+.control:focus-within .ico{color:var(--orange)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;
+  border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer;transition:color .15s,background .15s}
+.eye:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.eye:focus-visible{outline:none;box-shadow:var(--ring)}
+.eye svg{width:18px;height:18px}
+.eye .off{display:none}
+.eye.on .off{display:block}.eye.on .show{display:none}
+.caps{display:none;margin-top:7px;font-size:12px;color:#fbbf24}
+.caps.visible{display:block}
+.error{display:flex;align-items:center;gap:9px;margin-bottom:16px;padding:11px 13px;border-radius:11px;font-size:13px;
+  color:#fecaca;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.35);animation:shake .4s}
+.error svg{flex:0 0 auto;width:18px;height:18px;color:var(--red)}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.submit{position:relative;width:100%;height:48px;margin-top:6px;border:0;border-radius:11px;cursor:pointer;
+  font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.8px;color:#1a0e00;
+  background:linear-gradient(135deg,var(--orange),var(--orange2));box-shadow:0 12px 26px -10px rgba(255,138,31,.8);
+  transition:filter .15s,transform .15s,box-shadow .15s}
+.submit:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.submit:active{transform:scale(.99)}
+.submit:focus-visible{outline:none;box-shadow:var(--ring),0 12px 26px -10px rgba(255,138,31,.8)}
+.submit:disabled{cursor:wait;filter:saturate(.7) brightness(.95);transform:none}
+.submit .spin{display:none;width:18px;height:18px;margin:auto;border-radius:50%;border:2.5px solid rgba(26,14,0,.3);border-top-color:#1a0e00;animation:spin .7s linear infinite}
+.submit.loading .label{display:none}.submit.loading .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.foot{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:var(--sub)}
+.foot svg{width:14px;height:14px}
+@media(max-width:420px){body{padding:16px}.box{padding:26px 20px 22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main class="shell">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <h1>TNDragon Tool</h1>
+    <p>Hệ thống quản trị license &amp; thanh toán</p>
+  </div>
+  <form class="box" method="post" id="login-form" autocomplete="on">
+    <h2>Đăng nhập quản trị</h2>
+    <div class="hint">Vui lòng nhập thông tin để tiếp tục.</div>
+    {% if error %}<div class="error" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <span>{{ error }}</span></div>{% endif %}
+    <div class="field">
+      <label for="username">Tài khoản</label>
+      <div class="control">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <input id="username" name="username" placeholder="Nhập tài khoản" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+    </div>
+    <div class="field">
+      <label for="password">Mật khẩu</label>
+      <div class="control">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+        <input id="password" type="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+        <button type="button" class="eye" id="toggle-pw" aria-label="Hiện hoặc ẩn mật khẩu">
+          <svg class="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4M6.5 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+        </button>
+      </div>
+      <div class="caps" id="caps">⚠ Caps Lock đang bật</div>
+    </div>
+    <button class="submit" type="submit" id="submit"><span class="label">ĐĂNG NHẬP</span><span class="spin" aria-hidden="true"></span></button>
+    <div class="foot">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+      Kết nối bảo mật · Chỉ dành cho quản trị viên
+    </div>
+  </form>
+</main>
+<script>
+(function(){
+  var pw=document.getElementById('password'),eye=document.getElementById('toggle-pw'),
+      caps=document.getElementById('caps'),form=document.getElementById('login-form'),
+      btn=document.getElementById('submit');
+  eye.addEventListener('click',function(){
+    var show=pw.type==='password';
+    pw.type=show?'text':'password';
+    eye.classList.toggle('on',show);
+    pw.focus();
+  });
+  function checkCaps(e){
+    if(e.getModifierState){caps.classList.toggle('visible',e.getModifierState('CapsLock'));}
+  }
+  pw.addEventListener('keydown',checkCaps);
+  pw.addEventListener('keyup',checkCaps);
+  pw.addEventListener('blur',function(){caps.classList.remove('visible');});
+  form.addEventListener('submit',function(){
+    btn.classList.add('loading');
+    setTimeout(function(){btn.disabled=true;},0);
+  });
+  window.addEventListener('pageshow',function(){btn.classList.remove('loading');btn.disabled=false;});
+  var err=document.querySelector('.error');
+  if(err){document.getElementById('username').focus();}
+})();
+</script>
+</body></html>'''
 
 def github_enabled():
     # Repo Public có thể đọc khi chưa cấu hình token; token chỉ bắt buộc khi ghi.
@@ -1913,7 +2037,8 @@ def check_key():
         expire = expire.replace(tzinfo=TZ_VN)
     diff = expire - now
     if diff.total_seconds() < 0:
-        return jsonify({'error': 'expired'}), 403
+        # Vẫn trả tên để client điền sẵn khi gia hạn license đã hết hạn.
+        return jsonify({'error': 'expired', 'name': lic.get('name', '')}), 403
     expire_in_days = diff.total_seconds() / 86400
     cfg = load_config()
     online = load_online()
