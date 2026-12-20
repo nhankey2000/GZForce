@@ -1037,6 +1037,28 @@ HTML = """
   .badge-red{color:var(--red);border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.09);}
   .badge-amber{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.09);}
 
+  /* ===== Header v2 ===== */
+  .header{height:68px;padding:0 28px;gap:24px;}
+  .header::before{height:3px;background:linear-gradient(90deg,var(--orange),#ff5e62 40%,#a855f7 70%,var(--cyan));}
+  .header>div:first-child{gap:26px!important;}
+  .logo::before{display:none;}
+  .logo{gap:12px;letter-spacing:0;}
+  .logo .logo-mark{width:38px;height:38px;border-radius:12px;margin:0;display:inline-flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:800;letter-spacing:.5px;color:#fff;background:linear-gradient(135deg,var(--orange),#ff4d6d);
+    box-shadow:0 8px 20px -6px rgba(255,100,60,.7),inset 0 1px 0 rgba(255,255,255,.35);}
+  .logo .logo-text{display:flex;flex-direction:column;margin:0;font-size:17px;font-weight:800;line-height:1.15;color:var(--text);
+    font-family:'Be Vietnam Pro',sans-serif;letter-spacing:.2px;}
+  .logo .logo-text small{font-size:10.5px;font-weight:600;color:var(--sub);letter-spacing:1.6px;text-transform:uppercase;margin:2px 0 0;}
+  .nav-tabs{margin-left:0;background:transparent;border:none;padding:0;gap:6px;}
+  .nav-tab{padding:9px 15px;font-size:12px;letter-spacing:.4px;border-radius:10px;color:var(--sub);}
+  .nav-tab.active{background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;box-shadow:0 8px 18px -8px rgba(255,138,31,.8);}
+  .nav-tab:not(.active):hover{background:var(--hover-soft);color:var(--text);}
+  .header-right{gap:10px;}
+  .logout-tab{background:rgba(248,113,113,.10)!important;border:1px solid rgba(248,113,113,.35)!important;color:var(--red)!important;
+    padding:9px 14px;border-radius:10px;font-size:12px;}
+  .logout-tab:hover{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;}
+  .theme-toggle{border-radius:50%;width:40px;height:40px;}
+
   /* ===== Layout ===== */
   .main{width:100%;max-width:1800px;margin:0 auto;padding:32px clamp(16px,2vw,36px) 56px;}
   .tab-page{display:none;}
@@ -1205,6 +1227,21 @@ HTML = """
     text-shadow:0 0 28px rgba(52,211,153,.35);}
   .setting-item{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:20px;}
   .setting-desc{font-size:13px;color:var(--sub);margin-bottom:16px;line-height:1.6;}
+  .settings-grid{align-items:start;}
+  .setting-col{display:flex;flex-direction:column;gap:20px;min-width:0;}
+  .setting-item{display:flex;flex-direction:column;}
+  .setting-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+  .setting-desc{margin-bottom:14px;}
+  .form-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .setting-save{margin-top:14px;width:100%;}
+  .setting-check{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text);padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);cursor:pointer;}
+  .setting-check input{width:18px;height:18px;}
+  .setting-meta{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.8;}
+  .setting-meta code,.setting-desc code{color:var(--orange);font-family:'Roboto Mono',monospace;font-size:12px;}
+  .setting-meta code.g{color:var(--green);}
+  .setting-status .status-line{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px;color:var(--sub);}
+  .setting-status .status-line b{font-family:'Roboto Mono',monospace;color:var(--cyan);font-weight:600;}
+  .setting-status .setting-title{margin-bottom:8px;}
   .api-preview{background:var(--api-bg);border:1px solid var(--line);border-radius:var(--radius-sm);
     padding:12px 16px;font-family:'Roboto Mono',monospace;font-size:12px;color:var(--cyan);
     margin-top:12px;line-height:1.8;}
@@ -1246,6 +1283,7 @@ HTML = """
     .actions{gap:6px;flex-wrap:nowrap;}
     .settings-grid{grid-template-columns:1fr;}
     .payment-config-grid{grid-template-columns:1fr;}
+    .form-row2{grid-template-columns:1fr;}
     .modal{width:calc(100vw - 28px);padding:22px;}
     .toast{left:12px;right:12px;bottom:12px;max-width:none;}
   }
@@ -1262,7 +1300,7 @@ HTML = """
 <body>
 <div class="header">
   <div style="display:flex;align-items:center;flex-wrap:nowrap;gap:8px">
-    <div class="logo">TNDragon Tool</div>
+    <div class="logo"><span class="logo-mark">TN</span><span class="logo-text">TNDragon<small>Admin Console</small></span></div>
     <div class="nav-tabs">
       <div class="nav-tab active" id="tab-btn-licenses" onclick="switchTab('licenses',this)">🔑 LICENSE</div>
       <div class="nav-tab" id="tab-btn-payments" onclick="switchTab('payments',this)">💳 QUẢN LÝ PAY</div>
@@ -1466,65 +1504,62 @@ HTML = """
     <div class="card-box">
       <div class="section-title" style="margin-bottom:20px">⚙ Cấu Hình Hệ Thống</div>
       <div class="settings-grid">
-        <div class="setting-item">
-          <div class="section-title" style="margin-bottom:8px">📣 Chia Sẻ Zalo</div>
-          <div class="setting-desc">Cho phép gửi thông báo ID mode Xả Thẻ đến nhóm Zalo.</div>
-          <label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:700;color:var(--text)">
-            <input type="checkbox" id="inp-zalo-share-room" style="width:18px;height:18px;accent-color:var(--orange)" />
-            Bật Share ID Xả Thẻ
-          </label>
-          <button class="btn btn-orange" style="margin-top:12px;width:100%" onclick="saveZaloShareRoom()">💾 LƯU CẤU HÌNH ZALO</button>
-        </div>
-        <div class="setting-item">
-          <div class="section-title" style="margin-bottom:8px">🏠 Tên Phòng</div>
-          <div class="setting-desc">Tên phòng chung trả về khi client gọi <code style="color:var(--orange)">/check-key</code>.</div>
-          <div class="form-group">
-            <label class="form-label">Tên Phòng</label>
-            <input class="form-input" id="inp-room-name" placeholder="Phòng 101 / Studio A / ..."/>
-          </div>
-          <button class="btn btn-orange" style="margin-top:12px;width:100%" onclick="saveRoomName()">💾 LƯU TÊN PHÒNG</button>
-          <div class="api-preview">
-            <div style="color:var(--sub);font-size:11px;margin-bottom:4px">▸ Response /check-key (UTC+7)</div>
-            {<br>
-            &nbsp;&nbsp;"name": "Nguyen Van A",<br>
-            &nbsp;&nbsp;"room_name": "<span id="preview-room" style="color:var(--green)">...</span>",<br>
-            &nbsp;&nbsp;"expire_in_days": 25.6,<br>
-            &nbsp;&nbsp;"expires_at": "2026-07-05T23:59:59"<br>
-            }
+        <div class="setting-col">
+          <div class="setting-item">
+            <div class="setting-title">📦 Phiên Bản</div>
+            <div class="setting-desc">Phiên bản mới nhất mà client sẽ đối chiếu khi mở app. Hiệu lực ngay, không cần restart.</div>
+            <div class="form-row2">
+              <div class="form-group">
+                <label class="form-label">Phiên bản hiện tại</label>
+                <input class="form-input" id="inp-version" placeholder="1.1" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phiên bản Updater</label>
+                <input class="form-input" id="inp-updater-version" placeholder="1.1" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:14px">
+              <label class="form-label">Nội dung bản cập nhật</label>
+              <textarea class="form-input" id="inp-release-notes" rows="5" placeholder="Ví dụ: Thêm Gargoyle, sửa lỗi di chuyển..." style="resize:vertical"></textarea>
+            </div>
+            <button class="btn btn-orange setting-save" onclick="saveVersion()">💾 LƯU PHIÊN BẢN</button>
+            <div class="setting-meta">
+              Lưu trong <code>config.json</code> · <code>phienban.json</code> · múi giờ <code class="g">UTC+7</code>
+            </div>
           </div>
         </div>
-        <div class="setting-item">
-          <div class="section-title" style="margin-bottom:8px">ℹ Thông Tin</div>
-          <div class="section-title" style="margin:18px 0 8px">📦 Phiên Bản</div>
-          <div class="setting-desc">Phiên bản mới nhất mà client Plus sẽ đối chiếu khi mở app.</div>
-          <div class="form-group">
-            <label class="form-label">Phiên bản hiện tại</label>
-            <input class="form-input" id="inp-version" placeholder="1.1" />
-          </div>
-          <div class="form-group" style="margin-top:12px">
-            <label class="form-label">Nội dung bản cập nhật</label>
-            <textarea class="form-input" id="inp-release-notes" rows="4" placeholder="Ví dụ: Thêm Gargoyle, sửa lỗi di chuyển..." style="resize:vertical"></textarea>
-          </div>
-          <div class="form-group" style="margin-top:12px">
-            <label class="form-label">Phiên bản Updater</label>
-            <input class="form-input" id="inp-updater-version" placeholder="1.1" />
-          </div>
-          <button class="btn btn-orange" style="margin-top:12px;width:100%" onclick="saveVersion()">💾 LƯU PHIÊN BẢN</button>
-          <div class="setting-desc" style="line-height:2">
-            Lưu trong <code style="color:var(--orange)">config.json</code>.<br>
-            Phiên bản lưu trong <code style="color:var(--orange)">phienban.json</code>.<br>
-            Updater sẽ tự kiểm tra khi mở.<br>
-            Hiệu lực ngay, không cần restart.<br>
-            Múi giờ: <code style="color:var(--green)">UTC+7 (Việt Nam)</code>.
-          </div>
-          <div style="margin-top:16px;padding:12px;background:var(--bg);border-radius:6px;border:1px solid var(--border)">
-            <div style="font-size:11px;color:var(--sub);margin-bottom:8px;letter-spacing:1px">TRẠNG THÁI</div>
-            <div style="font-family:'Roboto Mono',monospace;font-size:14px">
-              Tên phòng: <span id="current-room-display" style="color:var(--cyan)">...</span>
+        <div class="setting-col">
+          <div class="setting-item">
+            <div class="setting-title">🏠 Tên Phòng</div>
+            <div class="setting-desc">Tên phòng chung trả về khi client gọi <code>/check-key</code>.</div>
+            <div class="form-group">
+              <label class="form-label">Tên Phòng</label>
+              <input class="form-input" id="inp-room-name" placeholder="Phòng 101 / Studio A / ..."/>
             </div>
-            <div style="font-family:'Roboto Mono',monospace;font-size:14px;margin-top:6px">
-              Phiên bản: <span id="current-version-display" style="color:var(--cyan)">...</span>
+            <button class="btn btn-orange setting-save" onclick="saveRoomName()">💾 LƯU TÊN PHÒNG</button>
+            <div class="api-preview">
+              <div style="color:var(--sub);font-size:11px;margin-bottom:4px">▸ Response /check-key (UTC+7)</div>
+              {<br>
+              &nbsp;&nbsp;"name": "Nguyen Van A",<br>
+              &nbsp;&nbsp;"room_name": "<span id="preview-room" style="color:var(--green)">...</span>",<br>
+              &nbsp;&nbsp;"expire_in_days": 25.6,<br>
+              &nbsp;&nbsp;"expires_at": "2026-07-05T23:59:59"<br>
+              }
             </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-title">📣 Chia Sẻ Zalo</div>
+            <div class="setting-desc">Cho phép gửi thông báo ID mode Xả Thẻ đến nhóm Zalo.</div>
+            <label class="setting-check">
+              <input type="checkbox" id="inp-zalo-share-room" />
+              Bật Share ID Xả Thẻ
+            </label>
+            <button class="btn btn-orange setting-save" onclick="saveZaloShareRoom()">💾 LƯU CẤU HÌNH ZALO</button>
+          </div>
+          <div class="setting-item setting-status">
+            <div class="setting-title">ℹ Trạng Thái Hiện Tại</div>
+            <div class="status-line"><span>Tên phòng</span><b id="current-room-display">...</b></div>
+            <div class="status-line"><span>Phiên bản</span><b id="current-version-display">...</b></div>
           </div>
         </div>
       </div>
