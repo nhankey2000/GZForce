@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash
 from functools import wraps
-import json, os, re, secrets, base64, requests
+import json, os, re, secrets, base64, requests, threading, time
 from urllib.parse import quote
 
 app = Flask(__name__)
@@ -264,15 +264,22 @@ def github_headers():
         headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
     return headers
 
+# sha của từng file lần cuối đọc/ghi: ghi lại không cần GET sha nữa (nhanh hơn ~1 lượt gọi GitHub mỗi lần ghi).
+_GITHUB_SHA_CACHE = {}
+
 def github_read_json(path, fallback):
     if not github_enabled():
         return fallback
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path}"
     response = requests.get(url, headers=github_headers(), params={"ref": GITHUB_BRANCH}, timeout=12)
     if response.status_code == 404:
+        _GITHUB_SHA_CACHE.pop(path, None)
         return fallback
     response.raise_for_status()
-    encoded = response.json().get("content", "")
+    payload = response.json()
+    if payload.get("sha"):
+        _GITHUB_SHA_CACHE[path] = payload["sha"]
+    encoded = payload.get("content", "")
     # utf-8-sig đọc được cả JSON thường lẫn file có BOM do Windows/PowerShell tạo.
     return json.loads(base64.b64decode(encoded).decode("utf-8-sig"))
 
@@ -280,14 +287,31 @@ def github_write_json(path, value, message):
     if not github_write_enabled():
         return False
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path}"
-    current = requests.get(url, headers=github_headers(), params={"ref": GITHUB_BRANCH}, timeout=12)
-    sha = current.json().get("sha") if current.status_code == 200 else None
     content = base64.b64encode(json.dumps(value, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")
-    body = {"message": message, "content": content, "branch": GITHUB_BRANCH}
-    if sha:
-        body["sha"] = sha
-    response = requests.put(url, headers=github_headers(), json=body, timeout=15)
+
+    def fetch_sha():
+        current = requests.get(url, headers=github_headers(), params={"ref": GITHUB_BRANCH}, timeout=12)
+        return current.json().get("sha") if current.status_code == 200 else None
+
+    def put(sha):
+        body = {"message": message, "content": content, "branch": GITHUB_BRANCH}
+        if sha:
+            body["sha"] = sha
+        return requests.put(url, headers=github_headers(), json=body, timeout=15)
+
+    sha = _GITHUB_SHA_CACHE.get(path)
+    if sha is None:
+        sha = fetch_sha()
+    response = put(sha)
+    if response.status_code in (409, 422):
+        # sha trong cache đã cũ (file vừa bị ghi nơi khác): lấy sha mới nhất rồi ghi lại, vẫn bắt buộc phải ghi thành công.
+        response = put(fetch_sha())
     response.raise_for_status()
+    new_sha = (response.json().get("content") or {}).get("sha")
+    if new_sha:
+        _GITHUB_SHA_CACHE[path] = new_sha
+    else:
+        _GITHUB_SHA_CACHE.pop(path, None)
     return True
 
 def github_data_path(local_path):
@@ -2393,7 +2417,13 @@ def sepay_webhook():
     transaction_id = str(payload.get('id') or payload.get('transactionId') or '').strip()
     if not transaction_id or amount <= 0:
         return jsonify({'error': 'payload giao dịch không hợp lệ'}), 400
+    _t = {'start': time.monotonic()}
+    def _lap(name):
+        now = time.monotonic()
+        _t[name] = round(now - _t.get('_last', _t['start']), 2)
+        _t['_last'] = now
     orders = load_payment_orders()
+    _lap('load_orders')
     normalized_content = re.sub(r'[^A-Z0-9]', '', content)
     order = next(
         (
@@ -2410,6 +2440,7 @@ def sepay_webhook():
     if any(x.get('transaction_id') == transaction_id for x in orders):
         return jsonify({'matched': True, 'duplicate': True}), 201
     licenses = load_licenses()
+    _lap('load_licenses')
     license_item = next(
         (x for x in licenses if x.get('machine_id') == order.get('machine_id')),
         None,
@@ -2429,12 +2460,25 @@ def sepay_webhook():
     base = current if current > now_vn() else now_vn()
     license_item['expires_at'] = (base + timedelta(days=int(order['days']))).strftime('%Y-%m-%dT23:59:59')
     save_licenses(licenses)
+    _lap('save_licenses')
     order['status'] = 'paid'
     order['transaction_id'] = transaction_id
     order['paid_at'] = now_vn().isoformat()
     save_payment_orders(orders)
-    record_payment_usage()
-    notify_telegram_payment(order, transaction_id)
+    _lap('save_orders')
+    # License và đơn đã ghi xong (bắt buộc, làm trước). Telegram chỉ là thông báo nên gửi ở luồng nền, không chờ.
+    threading.Thread(target=notify_telegram_payment, args=(dict(order), transaction_id), daemon=True).start()
+    try:
+        record_payment_usage()
+    except Exception as exc:
+        app.logger.error("record_payment_usage failed: %s", exc)
+    _lap('record_usage')
+    app.logger.warning(
+        "[sepay-webhook] order=%s tx=%s timing(s): %s total=%.2f",
+        order.get('order_id'), transaction_id,
+        ' '.join(f"{k}={v}" for k, v in _t.items() if k not in ('start', '_last')),
+        time.monotonic() - _t['start'],
+    )
     return jsonify({'matched': True, 'status': 'paid', 'machine_id': order['machine_id'], 'new_expire': license_item['expires_at']}), 201
 @app.route('/payment-orders', methods=['GET'])
 def list_payment_orders():
