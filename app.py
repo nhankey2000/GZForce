@@ -2291,6 +2291,8 @@ def create_payment_order():
         'bank_code': SEPAY_BANK_CODE,
         'account_no': SEPAY_ACCOUNT_NO,
         'account_name': SEPAY_ACCOUNT_NAME,
+        # Số giây còn lại tính theo đồng hồ server: client không phải tin vào đồng hồ máy người dùng.
+        'expires_in': max(0, int((parse_datetime(expires_at) - now_vn()).total_seconds())),
     }
     # Trả sẵn ảnh QR để client khỏi phải gọi thêm một request tới SePay.
     try:
