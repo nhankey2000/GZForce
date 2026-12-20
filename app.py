@@ -449,6 +449,7 @@ def build_payment_qr(amount, content):
 
 def notify_telegram_payment(order, transaction_id):
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        app.logger.warning("Telegram payment notification skipped: thiếu TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID")
         return
     paid_at = order.get('paid_at') or now_vn().isoformat()
     try:
@@ -477,6 +478,8 @@ def notify_telegram_payment(order, transaction_id):
         )
         if not response.ok:
             app.logger.warning("Telegram payment notification failed: %s", response.text[:300])
+        else:
+            app.logger.info("Telegram payment notification sent: order=%s", order.get('order_id'))
     except Exception as exc:
         app.logger.warning("Telegram payment notification error: %s", exc)
 
@@ -565,6 +568,26 @@ def parse_datetime(iso_str):
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=TZ_VN)
     return dt
+
+def compute_extended_expiry(current_expires_at, days, now=None):
+    """Hạn mới khi gia hạn `days` ngày (không làm tròn về cuối ngày nữa).
+
+    - Còn hạn: cộng đúng `days` ngày vào hạn hiện tại (giữ nguyên giờ phút giây).
+    - Hết hạn / mới: tính từ thời điểm hiện tại, làm tròn LÊN phút kế tiếp để đồng hồ hiển thị
+      "đúng N ngày" thay vì N ngày trừ vài giây.
+    """
+    now = now or now_vn()
+    current = None
+    if current_expires_at:
+        try:
+            current = parse_datetime(str(current_expires_at))
+        except ValueError:
+            current = None
+    if current is not None and current > now:
+        new_expiry = current + timedelta(days=int(days))
+    else:
+        new_expiry = (now + timedelta(days=int(days))).replace(second=0, microsecond=0) + timedelta(minutes=1)
+    return new_expiry.strftime('%Y-%m-%dT%H:%M:%S')
 
 def load_licenses():
     if github_enabled():
@@ -934,6 +957,7 @@ HTML = """
 <title>TNDragon Tool</title>
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>try{var _t=localStorage.getItem("tn-theme");if(_t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
 <style>
   /* ===== Design tokens ===== */
   :root{
@@ -945,21 +969,44 @@ HTML = """
     --radius:14px;--radius-sm:9px;
     --shadow:0 10px 30px -12px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.25);
     --ring:0 0 0 3px rgba(255,138,31,.22);
+    --ov1:rgba(6,8,14,.80);--ov2:rgba(6,8,14,.90);
+    --header-bg:rgba(10,13,20,.72);--input-bg:rgba(8,11,18,.65);--input-bg-f:rgba(8,11,18,.85);
+    --modal-bg:linear-gradient(180deg,#171d2b,#121722);--modal-ov:rgba(3,5,10,.72);--toast-bg:rgba(18,23,34,.96);
+    --api-bg:rgba(4,6,11,.7);--thead:rgba(255,255,255,.045);--nav-bg:rgba(255,255,255,.04);--opt-bg:#121722;
+    --hover-soft:rgba(255,255,255,.06);--scroll:rgba(255,255,255,.14);--title:#ff8a1f;
   }
+  html[data-theme=light]{
+    --bg:#f3f5fa;--card:#ffffff;--card2:#f6f8fc;--border:rgba(15,23,42,.10);
+    --orange:#f26a00;--orange2:#d95d00;--green:#0f9f6e;--red:#dc3b3b;
+    --amber:#c98a00;--cyan:#0b8fb5;--text:#1b2433;--sub:#5d6b82;
+    --surface:rgba(255,255,255,.88);--surface-2:rgba(15,23,42,.035);
+    --line:rgba(15,23,42,.09);--line-strong:rgba(15,23,42,.18);
+    --shadow:0 10px 30px -14px rgba(30,41,59,.25),0 2px 6px rgba(30,41,59,.06);
+    --ring:0 0 0 3px rgba(242,106,0,.18);
+    --ov1:rgba(243,245,250,.90);--ov2:rgba(236,240,248,.96);
+    --header-bg:rgba(255,255,255,.80);--input-bg:rgba(255,255,255,.95);--input-bg-f:#ffffff;
+    --modal-bg:linear-gradient(180deg,#ffffff,#f6f8fc);--modal-ov:rgba(30,41,59,.42);--toast-bg:rgba(255,255,255,.98);
+    --api-bg:rgba(15,23,42,.04);--thead:rgba(15,23,42,.045);--nav-bg:rgba(15,23,42,.05);--opt-bg:#ffffff;
+    --hover-soft:rgba(15,23,42,.06);--scroll:rgba(15,23,42,.22);--title:#d95d00;
+  }
+  html[data-theme=light] ::selection{color:#1b2433;}
+  html[data-theme=light] .nav-tab.active,html[data-theme=light] .btn-orange,html[data-theme=light] .btn-confirm{color:#fff;}
+  html[data-theme=light] .logout-tab:hover{color:#fff!important;}
+  html[data-theme=light] .stat-card::before{opacity:.22;}
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{width:100%;min-height:100%;}
   html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
-  body{background:linear-gradient(rgba(6,8,14,.80),rgba(6,8,14,.90)),url('/backgroup.jpg') center center/cover no-repeat fixed;
+  body{background:linear-gradient(var(--ov1),var(--ov2)),url('/backgroup.jpg') center center/cover no-repeat fixed;
     color:var(--text);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
     min-height:100vh;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
   ::selection{background:rgba(255,138,31,.35);color:#fff;}
   ::-webkit-scrollbar{width:10px;height:10px;}
   ::-webkit-scrollbar-track{background:transparent;}
-  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:10px;border:2px solid transparent;background-clip:padding-box;}
+  ::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:10px;border:2px solid transparent;background-clip:padding-box;}
   ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26);background-clip:padding-box;border:2px solid transparent;}
 
   /* ===== Header / navigation ===== */
-  .header{background:rgba(10,13,20,.72);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  .header{background:var(--header-bg);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
     border-bottom:1px solid var(--line);padding:0 32px;
     display:flex;align-items:center;justify-content:space-between;height:64px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;
     position:sticky;top:0;z-index:100;}
@@ -975,13 +1022,13 @@ HTML = """
     margin-left:12px;padding:3px 10px;border:1px solid rgba(56,213,245,.3);
     border-radius:6px;background:rgba(56,213,245,.07);}
   .nav-tabs{display:flex;gap:4px;margin-left:28px;flex-shrink:0;padding:4px;border-radius:12px;
-    background:rgba(255,255,255,.04);border:1px solid var(--line);}
+    background:var(--nav-bg);border:1px solid var(--line);}
   .nav-tab{padding:8px 16px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:700;
     letter-spacing:.8px;border:1px solid transparent;transition:background .18s,color .18s,box-shadow .18s,border-color .18s;
     color:var(--sub);user-select:none;}
   .nav-tab.active{background:linear-gradient(135deg,var(--orange),var(--orange2));color:#1a0e00;
     box-shadow:0 4px 14px -4px rgba(255,138,31,.65);}
-  .nav-tab:not(.active):hover{background:rgba(255,255,255,.06);color:var(--text);}
+  .nav-tab:not(.active):hover{background:var(--hover-soft);color:var(--text);}
   .logout-tab{background:rgba(56,213,245,.08);border-color:rgba(56,213,245,.3);color:var(--cyan)!important;}
   .logout-tab:hover{background:var(--cyan)!important;border-color:var(--cyan);color:#06141b!important;}
   .header-right{display:flex;gap:10px;align-items:center;flex-shrink:0;white-space:nowrap;}
@@ -1009,12 +1056,38 @@ HTML = """
   .stat-card.s-active{--accent:var(--green);}
   .stat-card.s-expired{--accent:var(--red);}
   .stat-card.s-warn{--accent:var(--amber);}
+  .stat-card{background:linear-gradient(145deg,var(--surface),var(--surface));}
+  .stat-card .stat-ico{position:absolute;right:18px;top:18px;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:19px;background:color-mix(in srgb,var(--accent,var(--cyan)) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent,var(--cyan)) 35%,transparent);}
+  .stat-card .stat-hint{font-size:11px;color:var(--sub);margin-top:8px;opacity:.85;}
+  .stat-card.clickable{cursor:pointer;user-select:none;}
+  .stat-card.clickable:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow),0 12px 28px -16px var(--accent);}
+  .stat-card.clickable:focus-visible{outline:none;box-shadow:var(--ring);}
+  .stat-card.clickable.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 16px 34px -16px var(--accent);
+    background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),var(--surface));}
+  .stat-card.clickable.active .stat-hint{color:var(--accent);opacity:1;font-weight:600;}
+  .stat-card.s-online{--accent:var(--green);}
   .stat-label{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;}
   .stat-num{font-family:'Roboto Mono',monospace;font-size:34px;font-weight:700;line-height:1.1;color:var(--accent,var(--text));}
 
+  /* ===== Toolbar / theme toggle ===== */
+  .list-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .search-box{position:relative;}
+  .search-box input{width:230px;padding:8px 12px 8px 34px;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;}
+  .search-box::before{content:'🔍';position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12px;opacity:.6;pointer-events:none;}
+  .filter-chip{display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;font-size:12px;font-weight:600;
+    color:var(--accent,var(--orange));border:1px solid var(--accent,var(--orange));background:color-mix(in srgb,var(--accent,var(--orange)) 12%,transparent);}
+  .filter-chip.show{display:inline-flex;}
+  .filter-chip button{border:none;background:var(--hover-soft);color:inherit;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;}
+  .filter-chip button:hover{background:var(--accent,var(--orange));color:#fff;}
+  .theme-toggle{width:38px;height:38px;border-radius:11px;border:1px solid var(--line-strong);background:var(--nav-bg);color:var(--text);
+    cursor:pointer;font-size:17px;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,transform .15s,border-color .15s;}
+  .theme-toggle:hover{background:var(--hover-soft);border-color:var(--orange);transform:rotate(14deg);}
+  .empty-row{text-align:center;color:var(--sub);padding:44px!important;}
+
   /* ===== Sections / cards ===== */
   .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;}
-  .section-title{font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--orange);
+  .section-title{font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--title);
     display:flex;align-items:center;gap:10px;}
   .section-header .section-title::before{content:'';width:3px;height:14px;border-radius:3px;background:var(--orange);}
   .card-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:24px;
@@ -1024,16 +1097,16 @@ HTML = """
   .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:14px;align-items:end;}
   .form-group{display:flex;flex-direction:column;gap:6px;}
   .form-label{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:1px;}
-  .form-input{background:rgba(8,11,18,.65);border:1px solid var(--line-strong);border-radius:var(--radius-sm);
+  .form-input{background:var(--input-bg);border:1px solid var(--line-strong);border-radius:var(--radius-sm);
     padding:10px 14px;color:var(--text);font-family:'Roboto Mono',monospace;
     font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s;width:100%;}
   .form-input::placeholder{color:rgba(154,167,189,.55);}
   .form-input:hover{border-color:rgba(255,255,255,.26);}
-  .form-input:focus{border-color:var(--orange);box-shadow:var(--ring);background:rgba(8,11,18,.85);}
+  .form-input:focus{border-color:var(--orange);box-shadow:var(--ring);background:var(--input-bg-f);}
   select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:34px;
     background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);
     background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}
-  select.form-input option{background:#121722;color:var(--text);}
+  select.form-input option{background:var(--opt-bg);color:var(--text);}
   input[type=checkbox]{accent-color:var(--orange);cursor:pointer;}
   .perm-box{margin-top:16px;border:1px dashed var(--line-strong);border-radius:var(--radius-sm);padding:16px;background:var(--surface-2);}
   .perm-note{font-size:12px;color:var(--sub);margin-bottom:12px;}
@@ -1066,11 +1139,12 @@ HTML = """
   .table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:24px;
     box-shadow:var(--shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
   table{width:100%;border-collapse:collapse;}
-  thead{background:rgba(255,255,255,.045);}
+  thead{background:var(--thead);}
   th{padding:13px 16px;font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--sub);text-align:left;font-weight:700;white-space:nowrap;}
   td{padding:13px 16px;border-top:1px solid var(--line);font-size:13.5px;vertical-align:middle;}
   tbody tr{transition:background .15s;}
-  tbody tr:hover td{background:rgba(255,138,31,.05);}
+  tbody tr:hover td{background:rgba(255,138,31,.07);}
+  tbody tr:nth-child(even) td{background:var(--surface-2);}
   .mono{font-family:'Roboto Mono',monospace;font-size:12.5px;color:var(--orange);}
   .actions{display:flex;gap:8px;}
 
@@ -1099,22 +1173,22 @@ HTML = """
     word-break:break-all;display:none;margin-top:12px;cursor:pointer;}
 
   /* ===== Modal / toast ===== */
-  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(3,5,10,.72);
+  .modal-overlay{display:none;position:fixed;inset:0;background:var(--modal-ov);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;}
   .modal-overlay.active{display:flex;animation:tn-fade .2s ease both;}
-  .modal{background:linear-gradient(180deg,#171d2b,#121722);border:1px solid var(--line-strong);border-radius:18px;padding:30px;width:380px;
+  .modal{background:var(--modal-bg);border:1px solid var(--line-strong);border-radius:18px;padding:30px;width:380px;
     box-shadow:0 30px 70px -20px rgba(0,0,0,.8);}
   .modal-title{font-size:15px;font-weight:700;color:var(--orange);margin-bottom:20px;letter-spacing:1px;text-transform:uppercase;}
   .modal-btns{display:flex;gap:10px;margin-top:22px;}
   .btn-cancel{flex:1;padding:10px;border-radius:var(--radius-sm);background:transparent;
     border:1px solid var(--line-strong);color:var(--sub);cursor:pointer;transition:all .15s;
     font-family:'Be Vietnam Pro',sans-serif;font-size:13px;font-weight:600;}
-  .btn-cancel:hover{color:var(--text);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.05);}
+  .btn-cancel:hover{color:var(--text);border-color:var(--sub);background:var(--hover-soft);}
   .btn-confirm{flex:1;padding:10px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--orange),var(--orange2));
     border:none;color:#1a0e00;cursor:pointer;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;font-weight:700;
     box-shadow:0 6px 16px -6px rgba(255,138,31,.7);transition:filter .15s,transform .15s;}
   .btn-confirm:hover{filter:brightness(1.08);transform:translateY(-1px);}
-  .toast{position:fixed;bottom:24px;right:24px;background:rgba(18,23,34,.96);border:1px solid var(--line-strong);
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--toast-bg);border:1px solid var(--line-strong);
     border-left-width:4px;border-radius:var(--radius-sm);padding:14px 20px;font-size:14px;font-weight:500;
     box-shadow:var(--shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     transform:translateY(80px);opacity:0;transition:all .3s;z-index:300;max-width:min(420px,calc(100vw - 48px));}
@@ -1131,7 +1205,7 @@ HTML = """
     text-shadow:0 0 28px rgba(52,211,153,.35);}
   .setting-item{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:20px;}
   .setting-desc{font-size:13px;color:var(--sub);margin-bottom:16px;line-height:1.6;}
-  .api-preview{background:rgba(4,6,11,.7);border:1px solid var(--line);border-radius:var(--radius-sm);
+  .api-preview{background:var(--api-bg);border:1px solid var(--line);border-radius:var(--radius-sm);
     padding:12px 16px;font-family:'Roboto Mono',monospace;font-size:12px;color:var(--cyan);
     margin-top:12px;line-height:1.8;}
 
@@ -1199,16 +1273,17 @@ HTML = """
     </div>
   </div>
   <div class="header-right">
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Đổi giao diện sáng / tối" onclick="toggleTheme()">&#9728;</button>
     <a class="nav-tab logout-tab" href="/logout" style="text-decoration:none;white-space:nowrap">↪ ĐĂNG XUẤT</a>
   </div>
 </div>
 <div class="main">
   <div class="tab-page active" id="tab-licenses">
     <div class="stats">
-      <div class="stat-card s-total"><div class="stat-label">Tổng License</div><div class="stat-num" id="stat-total">0</div></div>
-      <div class="stat-card s-expired"><div class="stat-label">Hết Hạn</div><div class="stat-num" id="stat-expired">0</div></div>
-      <div class="stat-card s-warn"><div class="stat-label">Sắp Hết Hạn</div><div class="stat-num" id="stat-warn">0</div></div>
-      <div class="stat-card s-warn"><div class="stat-label">Online</div><div class="stat-num" id="stat-online">0</div></div>
+      <div class="stat-card s-total clickable active" data-filter="all" tabindex="0" role="button" onclick="setLicenseFilter('all')"><span class="stat-ico">&#128273;</span><div class="stat-label">Tổng License</div><div class="stat-num" id="stat-total">0</div><div class="stat-hint">Hiện tất cả</div></div>
+      <div class="stat-card s-expired clickable" data-filter="expired" tabindex="0" role="button" onclick="setLicenseFilter('expired')"><span class="stat-ico">&#9940;</span><div class="stat-label">Hết Hạn</div><div class="stat-num" id="stat-expired">0</div><div class="stat-hint">Bấm để lọc</div></div>
+      <div class="stat-card s-warn clickable" data-filter="warn" tabindex="0" role="button" onclick="setLicenseFilter('warn')"><span class="stat-ico">&#9203;</span><div class="stat-label">Sắp Hết Hạn</div><div class="stat-num" id="stat-warn">0</div><div class="stat-hint">Bấm để lọc (≤ 7 ngày)</div></div>
+      <div class="stat-card s-online clickable" data-filter="online" tabindex="0" role="button" onclick="setLicenseFilter('online')"><span class="stat-ico">&#128994;</span><div class="stat-label">Online</div><div class="stat-num" id="stat-online">0</div><div class="stat-hint">Bấm để lọc</div></div>
     </div>
     <div class="card-box">
       <div class="section-title" style="margin-bottom:16px">Thêm License Mới</div>
@@ -1237,7 +1312,11 @@ HTML = """
     </div>
     <div class="section-header">
       <div class="section-title">Danh Sách License</div>
-      <span style="font-size:12px;color:var(--sub)" id="total-count">0 license</span>
+      <div class="list-tools">
+        <span class="filter-chip" id="filter-chip"><span id="filter-chip-text"></span><button type="button" title="Xóa lọc" onclick="setLicenseFilter('all')">&times;</button></span>
+        <div class="search-box"><input class="form-input" id="license-search" placeholder="Tìm tên / Machine ID..." oninput="setLicenseQuery(this.value)"/></div>
+        <span style="font-size:12px;color:var(--sub)" id="total-count">0 license</span>
+      </div>
     </div>
     <div class="table-wrap">
       <table>
@@ -1722,13 +1801,61 @@ async function saveZaloShareRoom() {
   if (res.ok) { showToast('✓ Đã lưu cấu hình Zalo', 'success'); loadConfig(); }
   else showToast('❌ Lỗi lưu cấu hình Zalo', 'error');
 }
+var LIC_DATA = [], LIC_FILTER = 'all', LIC_QUERY = '';
+var LIC_FILTER_NAMES = {all:'Tất cả', expired:'Hết hạn', warn:'Sắp hết hạn', online:'Đang online'};
+function toggleTheme() {
+  var light = document.documentElement.getAttribute('data-theme') === 'light';
+  if (light) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', 'light');
+  try { localStorage.setItem('tn-theme', light ? 'dark' : 'light'); } catch(e) {}
+  syncThemeIcon();
+}
+function syncThemeIcon() {
+  var b = document.getElementById('theme-toggle');
+  if (b) b.innerHTML = document.documentElement.getAttribute('data-theme') === 'light' ? '&#127769;' : '&#9728;';
+}
+function setLicenseFilter(f) {
+  LIC_FILTER = (f === LIC_FILTER && f !== 'all') ? 'all' : f;
+  applyLicenseFilter();
+}
+function setLicenseQuery(q) { LIC_QUERY = (q || '').trim().toLowerCase(); applyLicenseFilter(); }
+function licenseMatches(l) {
+  if (LIC_FILTER === 'expired' && !(l.days_left <= 0)) return false;
+  if (LIC_FILTER === 'warn' && !(l.days_left > 0 && l.days_left <= 7)) return false;
+  if (LIC_FILTER === 'online' && !((l.online_count || 0) > 0)) return false;
+  if (LIC_QUERY) {
+    var hay = ((l.name || '') + ' ' + (l.machine_id || '')).toLowerCase();
+    if (hay.indexOf(LIC_QUERY) < 0) return false;
+  }
+  return true;
+}
+function applyLicenseFilter() {
+  var rows = LIC_DATA.filter(licenseMatches);
+  renderLicenseTable(rows, LIC_DATA.length > 0);
+  document.querySelectorAll('.stat-card[data-filter]').forEach(function(c) {
+    c.classList.toggle('active', c.getAttribute('data-filter') === LIC_FILTER);
+  });
+  var chip = document.getElementById('filter-chip');
+  if (chip) {
+    var card = document.querySelector('.stat-card[data-filter="' + LIC_FILTER + '"]');
+    chip.style.setProperty('--accent', card ? getComputedStyle(card).getPropertyValue('--accent') : '');
+    chip.classList.toggle('show', LIC_FILTER !== 'all');
+    document.getElementById('filter-chip-text').textContent = 'Đang lọc: ' + LIC_FILTER_NAMES[LIC_FILTER];
+  }
+  var tc = document.getElementById('total-count');
+  if (tc) tc.textContent = (LIC_FILTER !== 'all' || LIC_QUERY) ? (rows.length + ' / ' + LIC_DATA.length + ' license') : (LIC_DATA.length + ' license');
+}
+document.addEventListener('keydown', function(e) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('clickable')) { e.preventDefault(); e.target.click(); }
+});
+syncThemeIcon();
 async function loadLicenses() {
   const tbody = document.getElementById('license-tbody');
   try {
     const res = await fetch('/licenses');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    renderLicenseTable(data);
+    LIC_DATA = data;
+    applyLicenseFilter();
     updateStats(data);
     loadOnline();
   } catch(e) {
@@ -1750,7 +1877,6 @@ function updateStats(data) {
     expired=data.filter(l=>l.days_left<=0).length, warn=data.filter(l=>l.days_left>0&&l.days_left<=7).length;
   document.getElementById('stat-total').textContent=total;
   document.getElementById('stat-expired').textContent=expired;
-  document.getElementById('total-count').textContent=total+' license';
   document.getElementById('stat-warn').textContent=warn;
   const badgeActive=document.getElementById('badge-active');
   const badgeExpired=document.getElementById('badge-expired');
@@ -1759,9 +1885,9 @@ function updateStats(data) {
   if (badgeExpired) badgeExpired.textContent='● '+expired+' Expired';
   if (badgeWarn) badgeWarn.textContent='⚠ '+warn+' Expiring';
 }
-function renderLicenseTable(data) {
+function renderLicenseTable(data, hasAny) {
   const tbody = document.getElementById('license-tbody');
-    if (!data.length) { tbody.innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--sub);padding:40px">Chưa có license nào</td></tr>'; return; }
+    if (!data.length) { tbody.innerHTML='<tr><td colspan="10" class="empty-row">'+(hasAny?'Không có license nào khớp bộ lọc':'Chưa có license nào')+'</td></tr>'; return; }
   tbody.innerHTML = data.map((l,i) => {
     const days=l.days_left, expireDate=l.expires_at.split('T')[0];
     let st,dh;
@@ -2456,9 +2582,7 @@ def sepay_webhook():
         licenses.append(license_item)
     elif not str(license_item.get('name') or '').strip() and order.get('name'):
         license_item['name'] = str(order['name']).strip()
-    current = parse_date(str(license_item.get('expires_at') or now_vn().isoformat()))
-    base = current if current > now_vn() else now_vn()
-    license_item['expires_at'] = (base + timedelta(days=int(order['days']))).strftime('%Y-%m-%dT23:59:59')
+    license_item['expires_at'] = compute_extended_expiry(license_item.get('expires_at'), order['days'])
     save_licenses(licenses)
     _lap('save_licenses')
     order['status'] = 'paid'
@@ -2466,8 +2590,12 @@ def sepay_webhook():
     order['paid_at'] = now_vn().isoformat()
     save_payment_orders(orders)
     _lap('save_orders')
-    # License và đơn đã ghi xong (bắt buộc, làm trước). Telegram chỉ là thông báo nên gửi ở luồng nền, không chờ.
-    threading.Thread(target=notify_telegram_payment, args=(dict(order), transaction_id), daemon=True).start()
+    # License và đơn đã ghi xong (bắt buộc, làm trước). Gửi Telegram ngay, trước các bước phụ như thống kê.
+    try:
+        notify_telegram_payment(order, transaction_id)
+    except Exception as exc:
+        app.logger.error("notify_telegram_payment failed: %s", exc)
+    _lap('telegram')
     try:
         record_payment_usage()
     except Exception as exc:
@@ -2559,12 +2687,7 @@ def extend_license(machine_id):
     licenses = load_licenses()
     for l in licenses:
         if l['machine_id'] == machine_id:
-            expire = datetime.fromisoformat(l['expires_at'])
-            if expire.tzinfo is None:
-                expire = expire.replace(tzinfo=TZ_VN)
-            now  = now_vn()
-            base = expire if expire > now else now
-            l['expires_at'] = (base + timedelta(days=days)).strftime('%Y-%m-%dT23:59:59')
+            l['expires_at'] = compute_extended_expiry(l.get('expires_at'), days)
             save_licenses(licenses)
             return jsonify({'success': True, 'new_expire': l['expires_at']})
     return jsonify({'error': 'not_found'}), 404
