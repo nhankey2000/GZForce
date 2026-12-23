@@ -245,9 +245,10 @@
     "amount": 50000,
     "transfer_content": "TN-8DCE9CA0-DC5-30",
     "invoice_code": "8DCE9CA0",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-23T13:12:01.429473+07:00",
     "expires_at": "2026-12-23T13:22:01.428927+07:00",
-    "transaction_id": null
+    "transaction_id": "109732690",
+    "paid_at": "2026-12-23T13:12:55.185215+07:00"
   }
 ]
