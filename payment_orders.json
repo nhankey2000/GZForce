@@ -260,9 +260,10 @@
     "amount": 50000,
     "transfer_content": "TN-507E23AC-B5F-30",
     "invoice_code": "507E23AC",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-24T20:35:03.823065+07:00",
     "expires_at": "2026-12-24T20:45:03.822924+07:00",
-    "transaction_id": null
+    "transaction_id": "110093572",
+    "paid_at": "2026-12-24T20:36:01.608198+07:00"
   }
 ]
