@@ -1,6 +1,6 @@
 {
   "version": "3.4",
-  "updated_at": "2026-12-24T09:59:17.239337+07:00",
+  "updated_at": "2026-12-24T09:59:19.453027+07:00",
   "release_notes": "Sửa lỗi treo app khi mở auto trên máy cấu hình yếu, sửa lỗi mất chuột phím khi update",
   "updater_version": "1.7"
 }
