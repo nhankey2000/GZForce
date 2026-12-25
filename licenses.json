@@ -466,5 +466,16 @@
         }
       ]
     }
+  },
+  {
+    "id": 30,
+    "name": "Phạm Hân",
+    "machine_id": "TNDRAGON-319B12F29B1DF194",
+    "expires_at": "2026-12-26T23:59:59",
+    "created_at": "2026-12-25T17:40:31.104469+07:00",
+    "permissions": {
+      "allow_change_card": true,
+      "allowed_combos": []
+    }
   }
 ]
