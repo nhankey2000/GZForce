@@ -491,7 +491,12 @@
     "created_at": "2026-12-26T10:33:29.078711+07:00",
     "permissions": {
       "allow_change_card": false,
-      "allowed_combos": []
+      "allowed_combos": [
+        {
+          "mode": "Farm Thẻ",
+          "option": "RZ2 Thần Chết"
+        }
+      ]
     }
   }
 ]
