@@ -499,6 +499,10 @@
         {
           "mode": "Xả Thẻ",
           "option": "RZ2 Thần Chết"
+        },
+        {
+          "mode": "Chạy Theo",
+          "option": "Tất cả"
         }
       ]
     }
