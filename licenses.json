@@ -482,29 +482,5 @@
         }
       ]
     }
-  },
-  {
-    "id": 31,
-    "name": "Huy Thoại",
-    "machine_id": "TNDRAGON-9234912509A9DB9F",
-    "expires_at": "2054-06-12T23:59:59",
-    "created_at": "2026-12-26T10:33:29.078711+07:00",
-    "permissions": {
-      "allow_change_card": false,
-      "allowed_combos": [
-        {
-          "mode": "Farm Thẻ",
-          "option": "RZ2 Thần Chết"
-        },
-        {
-          "mode": "Xả Thẻ",
-          "option": "RZ2 Thần Chết"
-        },
-        {
-          "mode": "Chạy Theo",
-          "option": "Tất cả"
-        }
-      ]
-    }
   }
 ]
