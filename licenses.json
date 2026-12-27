@@ -190,7 +190,7 @@
   {
     "id": 16,
     "name": "Dương Văn Quân",
-    "machine_id": "TNDRAGON-9F04592D2BA41172",
+    "machine_id": "TNDRAGON-170E72C87EF6E745",
     "created_at": "2026-08-18T00:00:00",
     "expires_at": "2027-01-03T23:59:59",
     "permissions": {
@@ -201,7 +201,15 @@
         }
       ],
       "allow_change_card": true
-    }
+    },
+    "id_history": [
+      {
+        "old": "TNDRAGON-9F04592D2BA41172",
+        "new": "TNDRAGON-170E72C87EF6E745",
+        "at": "2026-12-27T19:20:39.855747+07:00",
+        "device_name": "DESKTOP-DGSK1N4"
+      }
+    ]
   },
   {
     "id": 17,
