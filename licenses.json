@@ -318,7 +318,7 @@
   {
     "id": 26,
     "name": "Huấn Đá Ốp",
-    "machine_id": "TNDRAGON-2BF973197286A3BE",
+    "machine_id": "TNDRAGON-004C2975364A6DFE",
     "created_at": "2026-08-18T00:00:00",
     "expires_at": "2027-01-05T23:59:59",
     "permissions": {
@@ -329,7 +329,15 @@
         }
       ],
       "allow_change_card": true
-    }
+    },
+    "id_history": [
+      {
+        "old": "TNDRAGON-2BF973197286A3BE",
+        "new": "TNDRAGON-004C2975364A6DFE",
+        "at": "2026-12-27T19:58:09.843481+07:00",
+        "device_name": "DESKTOP-F8QEE9G"
+      }
+    ]
   },
   {
     "id": 27,
