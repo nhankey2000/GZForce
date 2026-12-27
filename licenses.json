@@ -270,7 +270,7 @@
   {
     "id": 24,
     "name": "Phùng Hiển",
-    "machine_id": "TNDRAGON-6D3BE210F88A1A84",
+    "machine_id": "TNDRAGON-5EC30018311A5A5A",
     "created_at": "2026-08-18T00:00:00",
     "expires_at": "2027-01-17T23:59:59",
     "permissions": {
@@ -281,7 +281,15 @@
         }
       ],
       "allow_change_card": true
-    }
+    },
+    "id_history": [
+      {
+        "old": "TNDRAGON-6D3BE210F88A1A84",
+        "new": "TNDRAGON-5EC30018311A5A5A",
+        "at": "2026-12-27T16:37:08.514529+07:00",
+        "device_name": "PC"
+      }
+    ]
   },
   {
     "id": 26,
