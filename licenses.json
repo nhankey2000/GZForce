@@ -446,7 +446,7 @@
   {
     "id": 30,
     "name": "Thắng Đào Hoa",
-    "machine_id": "TNDRAGON-6B3EF309E2515FA1",
+    "machine_id": "TNDRAGON-CA6AB3D5A8D39F48",
     "created_at": "2026-12-19T22:02:43.901608+07:00",
     "permissions": {
       "allow_change_card": false,
@@ -457,7 +457,15 @@
         }
       ]
     },
-    "expires_at": "2027-01-18T23:59:59"
+    "expires_at": "2027-01-18T23:59:59",
+    "id_history": [
+      {
+        "old": "TNDRAGON-6B3EF309E2515FA1",
+        "new": "TNDRAGON-CA6AB3D5A8D39F48",
+        "at": "2026-12-27T14:18:56.367190+07:00",
+        "device_name": "ADMIN-PC"
+      }
+    ]
   },
   {
     "id": 30,
