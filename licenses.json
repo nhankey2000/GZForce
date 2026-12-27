@@ -430,7 +430,7 @@
   {
     "id": 29,
     "name": "Linh Nguyễn",
-    "machine_id": "TNDRAGON-147B6C38C6F5C295",
+    "machine_id": "TNDRAGON-98B49B8345CEE60D",
     "created_at": "2026-12-19T08:11:09.109352+07:00",
     "permissions": {
       "allow_change_card": false,
@@ -441,7 +441,15 @@
         }
       ]
     },
-    "expires_at": "2027-03-19T23:59:59"
+    "expires_at": "2027-03-19T23:59:59",
+    "id_history": [
+      {
+        "old": "TNDRAGON-147B6C38C6F5C295",
+        "new": "TNDRAGON-98B49B8345CEE60D",
+        "at": "2026-12-27T16:01:19.907275+07:00",
+        "device_name": "DESKTOP-ID3552M"
+      }
+    ]
   },
   {
     "id": 30,
