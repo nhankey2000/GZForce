@@ -126,7 +126,7 @@
   {
     "id": 12,
     "name": " Thanh Tính Bạc Liêu",
-    "machine_id": "TNDRAGON-7AFEE1323D14EC65",
+    "machine_id": "TNDRAGON-F4A37674965A1D23",
     "created_at": "2026-06-08T00:00:00",
     "expires_at": "2027-01-11T23:59:59",
     "permissions": {
@@ -137,7 +137,15 @@
         }
       ],
       "allow_change_card": true
-    }
+    },
+    "id_history": [
+      {
+        "old": "TNDRAGON-7AFEE1323D14EC65",
+        "new": "TNDRAGON-F4A37674965A1D23",
+        "at": "2026-12-27T17:21:54.944801+07:00",
+        "device_name": "DESKTOP-MHMEDF2"
+      }
+    ]
   },
   {
     "id": 13,
