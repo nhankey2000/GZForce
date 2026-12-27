@@ -1722,6 +1722,27 @@ HTML = """
     </div>
   </div>
 </div>
+<div class="modal-overlay" id="modal-edit-license">
+  <div class="modal">
+    <div class="modal-title">✏️ SỬA THÔNG TIN LICENSE</div>
+    <div class="form-group">
+      <label class="form-label">Tên khách</label>
+      <input class="form-input" id="edit-lic-name" type="text"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Machine ID</label>
+      <input class="form-input" id="edit-lic-mid" type="text" style="font-family:Roboto Mono,monospace"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ngày hết hạn</label>
+      <input class="form-input" id="edit-lic-expire" type="date"/>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeEditLicense()">Hủy</button>
+      <button class="btn-confirm" onclick="saveEditLicense()">Lưu</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-permissions">
   <div class="modal" style="width:720px">
     <div class="modal-title">🔐 SỬA QUYỀN</div>
@@ -2078,7 +2099,7 @@ function renderLicenseTable(data, hasAny) {
       ? `<span class="status status-online">Online · ${onlineCount} người</span>`
       : '<span class="status status-offline">Offline</span>';
     const permData=encodeURIComponent(JSON.stringify(l.permissions||{allowed_combos:[]}));
-    return `<tr><td style="color:var(--sub);font-family:Roboto Mono,monospace">${i+1}</td><td style="font-weight:600">${l.name}</td><td><span class="mono">${l.machine_id}</span></td><td><span class="mono" style="color:var(--cyan)">${version}</span></td><td style="color:var(--sub);font-family:Roboto Mono,monospace;font-size:12px">${expireDate}</td><td>${dh}</td><td>${perms}</td><td>${online}</td><td>${st}</td><td><div class="actions"><button class="btn btn-green" onclick="openExtend('${l.machine_id}',${days})">Gia Hạn</button><button class="btn btn-cyan" onclick="openPermissions('${l.machine_id}','${l.name}', '${permData}')">Sửa Quyền</button><button class="btn btn-red" onclick="deleteLicense('${l.machine_id}','${l.name}')">Xóa</button></div></td></tr>`;
+    return `<tr><td style="color:var(--sub);font-family:Roboto Mono,monospace">${i+1}</td><td style="font-weight:600">${l.name}</td><td><span class="mono">${l.machine_id}</span></td><td><span class="mono" style="color:var(--cyan)">${version}</span></td><td style="color:var(--sub);font-family:Roboto Mono,monospace;font-size:12px">${expireDate}</td><td>${dh}</td><td>${perms}</td><td>${online}</td><td>${st}</td><td><div class="actions"><button class="btn btn-green" onclick="openExtend('${l.machine_id}',${days})">Gia Hạn</button><button class="btn btn-amber" onclick="openEditLicense('${l.machine_id}')">Sửa</button><button class="btn btn-cyan" onclick="openPermissions('${l.machine_id}','${l.name}', '${permData}')">Sửa Quyền</button><button class="btn btn-red" onclick="deleteLicense('${l.machine_id}','${l.name}')">Xóa</button></div></td></tr>`;
   }).join('');
 }
 async function addLicense() {
@@ -2262,6 +2283,29 @@ async function confirmExtend(){
   const res=await fetch('/licenses/'+currentExtendId+'/extend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days})});
   if(res.ok){showToast('✓ Đã gia hạn '+days+' ngày','success');closeModal();loadLicenses();}
 }
+var currentEditLicenseId = null;
+function openEditLicense(mid){
+  var l = LIC_DATA.find(function(x){return x.machine_id === mid;});
+  if(!l){showToast('Không tìm thấy license','error');return;}
+  currentEditLicenseId = mid;
+  document.getElementById('edit-lic-name').value = l.name || '';
+  document.getElementById('edit-lic-mid').value = l.machine_id || '';
+  document.getElementById('edit-lic-expire').value = String(l.expires_at || '').split('T')[0];
+  document.getElementById('modal-edit-license').classList.add('active');
+}
+function closeEditLicense(){document.getElementById('modal-edit-license').classList.remove('active');currentEditLicenseId=null;}
+async function saveEditLicense(){
+  var name = document.getElementById('edit-lic-name').value.trim();
+  var mid = document.getElementById('edit-lic-mid').value.trim();
+  var expire = document.getElementById('edit-lic-expire').value;
+  if(!name || !mid){showToast('Nhập đủ tên và Machine ID','error');return;}
+  if(mid !== currentEditLicenseId && !confirm('Đổi Machine ID? Máy khách đang dùng ID cũ sẽ không còn bản quyền.')) return;
+  var res = await fetch('/licenses/'+encodeURIComponent(currentEditLicenseId)+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,machine_id:mid,expires_at:expire})});
+  var out = {};
+  try{out = await res.json();}catch(e){}
+  if(res.ok){showToast('✓ Đã lưu thông tin','success');closeEditLicense();loadLicenses();}
+  else{showToast('❌ '+(out.error||'Lưu thất bại'),'error');}
+}
 async function loadFiles() {
   const res=await fetch('/files'), data=await res.json(), tbody=document.getElementById('files-tbody');
   if(!data.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:40px">Chưa có file nào</td></tr>';return;}
@@ -2291,6 +2335,8 @@ if (dz) {
 function showToast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.className='toast',3000);}
 const modalExtend=document.getElementById('modal-extend');
 if (modalExtend) modalExtend.addEventListener('click',function(e){if(e.target===this)closeModal();});
+const modalEditLic=document.getElementById('modal-edit-license');
+if (modalEditLic) modalEditLic.addEventListener('click',function(e){if(e.target===this)closeEditLicense();});
 const modalPermissions=document.getElementById('modal-permissions');
 if (modalPermissions) modalPermissions.addEventListener('click',function(e){if(e.target===this)closePermissionsModal();});
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPage);
@@ -2347,6 +2393,26 @@ def set_version():
 def home():
     return render_template_string(HTML, initial_licenses=build_license_rows())
 
+# Tu dong chuyen ID cu -> ID moi (khong gioi han thoi gian, moi license chuyen duoc 1 lan)
+def try_migrate_machine_id(licenses, new_id, old_id, device_name=''):
+    new_id = str(new_id or '').strip()
+    old_id = str(old_id or '').strip()
+    if not new_id or not old_id or new_id == old_id:
+        return None
+    lic = next((l for l in licenses if l.get('machine_id') == old_id), None)
+    if not lic:
+        return None
+    if any(l.get('machine_id') == new_id for l in licenses):
+        return None
+    lic.setdefault('id_history', []).append({
+        'old': old_id, 'new': new_id,
+        'at': now_vn().isoformat(), 'device_name': str(device_name or '')[:60],
+    })
+    lic['machine_id'] = new_id
+    save_licenses(licenses)
+    app.logger.info("Migrated machine_id %s -> %s (%s)", old_id, new_id, lic.get('name', ''))
+    return lic
+
 @app.route('/check-key', methods=['GET'])
 def check_key():
     machine_id = request.args.get('machine_id') or request.args.get('id')
@@ -2356,6 +2422,8 @@ def check_key():
         return jsonify({'error': 'missing_machine_id'}), 400
     licenses = load_licenses()
     lic = next((l for l in licenses if l['machine_id'] == machine_id), None)
+    if not lic:
+        lic = try_migrate_machine_id(licenses, machine_id, request.args.get('old_id'), device_name)
     if not lic:
         return jsonify({'error': 'not_found'}), 404
     now    = now_vn()
@@ -2868,6 +2936,36 @@ def extend_license(machine_id):
             save_licenses(licenses)
             return jsonify({'success': True, 'new_expire': l['expires_at']})
     return jsonify({'error': 'not_found'}), 404
+
+@app.route('/licenses/<machine_id>/update', methods=['POST'])
+def update_license_info_route(machine_id):
+    data = request.json or {}
+    licenses = load_licenses()
+    lic = next((l for l in licenses if l['machine_id'] == machine_id), None)
+    if not lic:
+        return jsonify({'error': 'not_found'}), 404
+    name = str(data.get('name', lic.get('name', ''))).strip()
+    new_id = str(data.get('machine_id', machine_id)).strip()
+    expire_day = str(data.get('expires_at', '')).strip()[:10]
+    if not name or not new_id:
+        return jsonify({'error': 'Tên và Machine ID không được để trống'}), 400
+    if new_id != machine_id and any(l['machine_id'] == new_id for l in licenses):
+        return jsonify({'error': 'Machine ID mới đã tồn tại'}), 400
+    if expire_day:
+        try:
+            datetime.fromisoformat(expire_day)
+        except Exception:
+            return jsonify({'error': 'Ngày hết hạn không hợp lệ'}), 400
+        lic['expires_at'] = expire_day + 'T23:59:59'
+    lic['name'] = name
+    if new_id != machine_id:
+        lic.setdefault('id_history', []).append({
+            'old': machine_id, 'new': new_id,
+            'at': now_vn().isoformat(), 'device_name': 'admin',
+        })
+        lic['machine_id'] = new_id
+    save_licenses(licenses)
+    return jsonify({'success': True, 'license': lic})
 
 @app.route('/bug-licenses', methods=['GET'])
 def list_bug_licenses():
