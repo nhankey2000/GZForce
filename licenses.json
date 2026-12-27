@@ -454,7 +454,7 @@
   {
     "id": 30,
     "name": "Thành Nhân",
-    "machine_id": "TNDRAGON-81B7E237E5E18A2B",
+    "machine_id": "TNDRAGON-A6FD4AE394148642",
     "expires_at": "2027-02-18T23:59:59",
     "created_at": "2026-12-20T16:16:51.749163+07:00",
     "permissions": {
@@ -465,7 +465,15 @@
           "option": "Tất cả"
         }
       ]
-    }
+    },
+    "id_history": [
+      {
+        "old": "TNDRAGON-81B7E237E5E18A2B",
+        "new": "TNDRAGON-A6FD4AE394148642",
+        "at": "2026-12-27T13:08:08.650418+07:00",
+        "device_name": "DESKTOP-8DDEOMN"
+      }
+    ]
   },
   {
     "id": 30,
