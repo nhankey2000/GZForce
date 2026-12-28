@@ -275,9 +275,10 @@
     "amount": 50000,
     "transfer_content": "TN-0B229F3E-FC8-30",
     "invoice_code": "0B229F3E",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2026-12-28T17:42:31.177908+07:00",
     "expires_at": "2026-12-28T17:52:31.177776+07:00",
-    "transaction_id": null
+    "transaction_id": "111084222",
+    "paid_at": "2026-12-28T17:42:47.550030+07:00"
   }
 ]
