@@ -290,9 +290,10 @@
     "amount": 50000,
     "transfer_content": "TN-8905F9FC-0B4-30",
     "invoice_code": "8905F9FC",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2027-01-01T07:54:55.535592+07:00",
     "expires_at": "2027-01-01T08:04:55.535422+07:00",
-    "transaction_id": null
+    "transaction_id": "112021501",
+    "paid_at": "2027-01-01T07:55:08.367614+07:00"
   }
 ]
