@@ -305,9 +305,10 @@
     "amount": 50000,
     "transfer_content": "TN-11BB2E33-552-30",
     "invoice_code": "11BB2E33",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2027-01-01T09:41:57.861706+07:00",
     "expires_at": "2027-01-01T09:51:57.861669+07:00",
-    "transaction_id": null
+    "transaction_id": "112042466",
+    "paid_at": "2027-01-01T09:42:44.578087+07:00"
   }
 ]
