@@ -634,5 +634,21 @@
       ]
     },
     "expires_at": "2027-01-31T09:43:00"
+  },
+  {
+    "id": 33,
+    "name": "Trịnh Duy Tính",
+    "machine_id": "TNDRAGON-7E1C1CDAF1CB506E",
+    "created_at": "2027-01-01T14:28:57.341459+07:00",
+    "permissions": {
+      "allow_change_card": false,
+      "allowed_combos": [
+        {
+          "mode": "Tất cả",
+          "option": "Tất cả"
+        }
+      ]
+    },
+    "expires_at": "2027-01-31T14:29:00"
   }
 ]
