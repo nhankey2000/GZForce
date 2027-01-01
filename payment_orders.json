@@ -320,9 +320,10 @@
     "amount": 50000,
     "transfer_content": "TN-B334982B-06E-30",
     "invoice_code": "B334982B",
-    "status": "pending",
+    "status": "paid",
     "created_at": "2027-01-01T14:28:22.902426+07:00",
     "expires_at": "2027-01-01T14:38:22.902399+07:00",
-    "transaction_id": null
+    "transaction_id": "112107547",
+    "paid_at": "2027-01-01T14:28:58.405723+07:00"
   }
 ]
