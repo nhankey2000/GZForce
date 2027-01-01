@@ -1,6 +1,6 @@
 {
-  "version": "3.7",
-  "updated_at": "2026-12-28T18:35:01.274140+07:00",
+  "version": "3.8",
+  "updated_at": "2027-01-01T21:04:20.502105+07:00",
   "release_notes": "Sửa lỗi treo app khi mở auto trên máy cấu hình yếu",
   "updater_version": "1.8"
 }
